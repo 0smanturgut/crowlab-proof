@@ -1,0 +1,63 @@
+{
+  "slot": 476176463,
+  "blockTime": 1796130409,
+  "transaction": {
+    "signatures": [
+      "2SYyfKRkUtkAmvZTLmfLxhJ3JrxdpN11nyDQ7JnVG5CgioMT5vqJdbLZctfCjN7bde1Euue982ByCBftK5S6gDiB"
+    ],
+    "message": {
+      "accountKeys": [
+        "BiTsy8M6CQKtiGUvuemNLymyGHzLjPo6ByQSajcXZnGn",
+        "FHnMjt5tEyoyQp3oSWrJytRn1fSpe2KzfTat48n4YQjT",
+        "8RVv6Ygt3BPjLkxvMAf8bgT4q4oKciy851Miz5zuyNkR",
+        "2aSWZ3QXsNLVVBr1UB1HxSw7sqMRR2pv2qa5ohsTi5Gp",
+        "81XNBakgLdvFM1pYhq7U5jW75M3LJgi2RRjxeMPhP5eQ",
+        "9hy41rvnDqjYHHaXF5AM1qmtgN7E5HRXaFTS3CnarMwx",
+        "9PsAmH43ErQSzXYg9ZoU6zLYxSjbyNDMBTb9Ja9L1d5j",
+        "BXfUcbT498Hz7dMMXHg7ST8aVnjw6gMEdwSC2earwCSY",
+        "D8f3WkQu6dCF33cZxuAsrKHrGsqGP2yvAHf8mX6RXnwf",
+        "11111111111111111111111111111111",
+        "SysvarRecentB1ockHashes11111111111111111111",
+        "ComputeBudget111111111111111111111111111111",
+        "he1iusunGwqrNtafDtLdhsUQDFvo13z9sUa36PauBtk",
+        "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+        "8JYYdD8XCsAg3BRP12VFAc8uyCRxSGeJvZ98mxJtpump",
+        "m9obQHAPyZeZ88w7XUY8Te6a8rBmhXsfKco7u8G8tnB",
+        "46sAvPpXDeA48hxUQsYFbZMmEJmPgHXqeDu2s9xQAwvw"
+      ]
+    }
+  },
+  "meta": {
+    "err": null,
+    "loadedAddresses": {
+      "readonly": [
+        "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+        "4wTV1YmiEkRvAtNtsSGPtUrqRYQMe5SKy2uB4Jjaxnjf",
+        "Ce6TQqeHC9p8KetsN6JsjHK7UTZk7nasjjnr7XxXp9F1",
+        "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P",
+        "Hq2wp8uJ9jCPsYgNHex8RtqdvMPfVGoYwjvF1ATiwn2Y",
+        "8Wf5TiAheLUqBrKXeYg2JtAFFMWtKdG2BSFgqUcPVwTt",
+        "pfeeUxB6jkeY1Hxd7CsFCAjcbHA9rWtchMGdZ6VojVZ"
+      ],
+      "writable": [
+        "5LAtLnKducwHseMjix5ZFpRWqkiX7WozRLQ5g1keANDG",
+        "5YxQFdt3Tr9zJLvkFccqXVUwhdTWJQc1fFg2YPbxvxeD"
+      ]
+    },
+    "innerInstructions": [
+      {
+        "index": 4,
+        "instructions": [
+          {
+            "programIdIndex": 22,
+            "data": "PvwdRapqdNv7k9pm5ccAUsBeHYG1tZZmZr"
+          },
+          {
+            "programIdIndex": 22,
+            "data": "36ixNTykB8VfC71iZ9873FcRXHCLAtawhor25cgWFiocWUkzgDdKkL96qf7wJu5nFfgCmjfkPdwBAq1zVE87x2v6xMXW512ed1rTwDW1GbrDRuvohHE4Yny8SQHH5qWcXERVt8eh4zHrNMsZM7Q3x5D26Vxhz7bDCJ6jBU3B1ombVmKWfGY36Xg6CcSuue8xMaYwafhU5RJDXVq3Fkrma7stJj3vbygJFcZUGvnahEx8aodytAAFXy2o21PsX9TRqksbyVVWp4e4Pr6cMJdLsATEK682MpstrkvofJ4quQvukSZ8BPWYTHPu2Zi1tfCKx2yDQrhZWejatXowY3pai56VUQdJn6o87rxF86J2aUupemH9zsZwJtWAejRWQJukw8PKT467eXpWnhc9ifVX1T1AYkr62K5A11Bv8aJBsFaNGSgsnmwHgzagVD2Yo2bQ8QkkQ9r9rtpCDotpXhUf1kHs59ChSS748xXiBjRDKjPdR4PYK17owXS62kFUHcDAz7svd3CCzWpEtTk6H4S2AeQ1bqFDjX5fKs1TyHQph6rjKGbnPCJTW2KpPAody"
+          }
+        ]
+      }
+    ]
+  }
+}

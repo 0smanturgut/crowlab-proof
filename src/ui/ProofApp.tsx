@@ -1,9 +1,11 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
+import type { FillCheckReport } from "../check/fillcheck";
 import { ATTRIBUTION } from "../coingecko/attribution";
 import { solUsdLookup } from "../coingecko/onchain";
 import { backtestDataset, type Dataset, datasetCoverage, decodeDataset } from "../dataset/dataset";
 import type { Trade } from "../engine/simulate";
 import { type Strategy, strategyProblems } from "../engine/strategy";
+import { FillCheck } from "./FillCheck";
 import { int, minutes, ordinal } from "./format";
 import { Results } from "./Results";
 import { StrategyForm } from "./StrategyForm";
@@ -88,6 +90,7 @@ export function ProofApp({
   const [open, setOpen] = useState<Trade | null>(null);
   const [copied, setCopied] = useState(false);
   const [build, setBuild] = useState<BuildStatus["building"]>(null);
+  const [check, setCheck] = useState<FillCheckReport | null>(null);
 
   const load = useCallback(
     async (id: string) => {
@@ -119,6 +122,10 @@ export function ProofApp({
       .status?.()
       .then((s) => setBuild(s.building))
       .catch(() => setBuild(null));
+    source
+      .fillCheck?.()
+      .then(setCheck)
+      .catch(() => setCheck(null));
   }, [source, load]);
 
   useEffect(() => {
@@ -167,7 +174,8 @@ export function ProofApp({
           </h1>
           <p>
             Memecoin backtests lie: they only test the coins that survived. Proof tests your rule on
-            every launch, dead coins included, with exact Pump fills.
+            every launch, dead coins included, with Pump's own curve math, checked against real
+            trades on Solana.
           </p>
         </div>
         <a className="pf-attr-top" href={ATTRIBUTION.onchain.href} target="_blank" rel="noreferrer">
@@ -280,6 +288,8 @@ export function ProofApp({
           )}
         </div>
       </main>
+
+      {check && <FillCheck report={check} />}
 
       {open && openCoin && solUsd && result && (
         <TradeDetail

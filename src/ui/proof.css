@@ -618,7 +618,52 @@
   color: var(--muted, #7a8694);
 }
 
+/* Fill check */
+.pf-check {
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line, rgba(255, 255, 255, 0.06));
+}
+.pf-check h2 {
+  margin: 0 0 6px;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+.pf-check-lead {
+  margin: 0 0 16px;
+  max-width: 760px;
+  color: var(--text-2, #b3bdc9);
+}
+.pf-check-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.pf-check-tile strong {
+  font-size: 26px;
+  overflow-wrap: anywhere;
+}
+.pf-check-tile.pf-good strong {
+  color: var(--up, #2fdc95);
+}
+.pf-check-tile.pf-warn strong {
+  color: var(--warn, #f5c451);
+}
+.pf-check .pf-gap {
+  margin-bottom: 12px;
+}
+.pf-check-trades {
+  margin-top: 10px;
+}
+.pf-check-trades tbody tr {
+  cursor: default;
+}
+
 @media (max-width: 900px) {
+  .pf-check-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .pf-main,
   .pf-grid2 {
     grid-template-columns: minmax(0, 1fr);

@@ -1,3 +1,4 @@
+import type { FillCheckReport } from "../check/fillcheck";
 import type { Coverage, Dataset, DatasetBacktest } from "../dataset/dataset";
 import type { Summary } from "../engine/backtest";
 import { ordinal } from "../ui/format";
@@ -108,5 +109,54 @@ export function formatBacktest(d: Dataset, r: DatasetBacktest, o: { trades?: num
   }
 
   out.push("Assumptions:", ...r.assumptions.map((a) => `  - ${a}`), "", d.attribution);
+  return out.join("\n");
+}
+
+const small = (v: number | null) =>
+  v === null ? "–" : v === 0 ? "0" : Math.abs(v) < 0.001 ? v.toExponential(1) : v.toFixed(3);
+
+const units = (v: number | null) => (v === null ? "–" : v < 10 ? v.toFixed(1) : int(Math.round(v)));
+
+/** The fill check as plain text: the headline numbers, then every trade. */
+export function formatFillCheck(r: FillCheckReport, o: { trades?: number } = {}): string {
+  const s = r.summary;
+  const standard = s.trades - s.mayhem;
+  const out = [
+    "CrowLab Proof · fill check",
+    "",
+    `${int(s.trades)} Pump curve trades (${int(s.buys)} buys, ${int(s.sells)} sells) in ${int(r.pools.length)} pools, each read from its Solana transaction (${r.rpcHost}).`,
+    ...(r.skipped.length
+      ? [
+          `${int(r.skipped.length)} more picked but not checked: ${[...new Set(r.skipped.map((x) => x.reason))].join(" ")}`,
+        ]
+      : []),
+    "",
+    `Engine vs chain, ${int(s.scored)} standard-curve trades of 0.001 SOL or more:`,
+    `  Tokens or SOL out   median error ${small(s.output.medianAbsPct)}%, worst ${small(s.output.maxAbsPct)}%`,
+    `  Pump's fee          median error ${small(s.fee.medianAbsPct)}%, worst ${small(s.fee.maxAbsPct)}%; fee rate right on ${int(s.fee.bpsMatch)} of ${int(standard)}`,
+    `  All ${int(standard)}, dust included: buys at most ${small(s.output.maxAbsTokens)} tokens off, sells ${units(s.output.maxAbsLamports)} lamports, fees ${units(s.fee.maxAbsLamports)} lamports`,
+    `  Curve reserves      rebuilt from the price alone, worst error ${small(s.reserves.maxAbsPct)}%`,
+    ...(s.mayhem
+      ? [`  ${int(s.mayhem)} mayhem-mode trades are listed but not scored: a different curve.`]
+      : []),
+    "",
+    `Coingecko vs chain: ${int(s.coingecko.matching)} of ${int(s.coingecko.checked)} trades have the same amounts to the unit.`,
+    "",
+    `Minute candles vs the curve's real price at each trade (${int(s.candle.checked)} trades):`,
+    `  median gap ${small(s.candle.medianAbsPct)}%, 90% of trades within ${small(s.candle.p90AbsPct)}%`,
+    ...(s.candle.proofAtOrAboveShare === null
+      ? []
+      : [
+          `  the backtest's buy price was at or above the real price on ${(s.candle.proofAtOrAboveShare * 100).toFixed(0)}% of buys`,
+        ]),
+    "",
+  ];
+  const n = o.trades ?? 12;
+  out.push(`Trades (first ${Math.min(n, r.trades.length)} of ${r.trades.length}):`);
+  for (const t of r.trades.slice(0, n))
+    out.push(
+      `  ${date(new Date(t.at * 1000).toISOString())}  ${(t.symbol ?? "?").slice(0, 10).padEnd(10)} ${t.side.padEnd(4)}  chain ${t.chain.output.toPrecision(8).padStart(14)}  engine ${t.engine.output.toPrecision(8).padStart(14)}  ${small(t.outputErrPct).padStart(8)}%  ${t.signature.slice(0, 8)}…`,
+    );
+  out.push("", r.attribution);
   return out.join("\n");
 }

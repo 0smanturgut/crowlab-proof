@@ -2,12 +2,15 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { encodeFillCheck } from "../check/fillcheck";
+import { runFillCheck } from "../check/run";
+import { createSolanaRpc } from "../check/solana";
 import { type CoingeckoPlan, createCoingecko } from "../coingecko/client";
 import { buildDataset, fetchLaunches, parseLaunchList } from "../dataset/build";
 import { backtestDataset, datasetCoverage, decodeDataset, encodeDataset } from "../dataset/dataset";
 import { type Strategy, strategyProblems } from "../engine/strategy";
 import { fileCache } from "./file-cache";
-import { formatBacktest, formatCoverage } from "./report";
+import { formatBacktest, formatCoverage, formatFillCheck } from "./report";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const STRATEGIES = join(ROOT, "strategies");
@@ -28,6 +31,11 @@ const HELP = `CrowLab Proof: test a memecoin rule on every coin, dead ones inclu
 
   pnpm proof strategies
       List the example rules in strategies/.
+
+  pnpm proof fillcheck [--pools 5] [--per-pool 8] [--pool <address>]... [--rpc <url>] [--out <file>]
+      Are the numbers right? Takes recent Pump curve trades from Coingecko, reads each one's
+      transaction from Solana (SOLANA_RPC_URL, or the public endpoint), and checks the engine's
+      fill, fee and reserves against what the program recorded.
 
 Keys (.env): COINGECKO_API_KEY and COINGECKO_API_PLAN (pro or demo). Without a key, Coingecko's
 keyless onchain API (GeckoTerminal) is used: about 30 calls a minute, fine for small samples.
@@ -105,6 +113,10 @@ async function main() {
       trades: { type: "string" },
       json: { type: "boolean" },
       "horizon-hours": { type: "string" },
+      pool: { type: "string", multiple: true },
+      pools: { type: "string" },
+      "per-pool": { type: "string" },
+      rpc: { type: "string" },
     },
   });
 
@@ -202,6 +214,33 @@ async function main() {
         process.stdout.write(
           `${formatBacktest(dataset, r, { trades: num(v.trades, "--trades") })}\n`,
         );
+      return;
+    }
+
+    case "fillcheck": {
+      const cg = coingeckoFromEnv();
+      const rpc = createSolanaRpc({
+        url: v.rpc ?? (process.env.SOLANA_RPC_URL?.trim() || undefined),
+      });
+      process.stderr.write(
+        `Checking Pump trades: Coingecko ${cg.plan} plan, Solana RPC ${rpc.host}.\n`,
+      );
+      const report = await runFillCheck(cg, rpc, {
+        pools: v.pool,
+        poolCount: num(v.pools, "--pools"),
+        tradesPerPool: num(v["per-pool"], "--per-pool"),
+        onProgress: (done, total) => {
+          if (process.stderr.isTTY) process.stderr.write(`\r  ${done}/${total} trades   `);
+        },
+      });
+      if (process.stderr.isTTY) process.stderr.write("\n");
+      const out = v.out ?? join("data", `fillcheck_${stamp(report.builtAt)}.json`);
+      writeOut(out, encodeFillCheck(report));
+      process.stdout.write(
+        v.json
+          ? `${JSON.stringify(report.summary, null, 2)}\n`
+          : `${formatFillCheck(report)}\nSaved ${out}\n`,
+      );
       return;
     }
 

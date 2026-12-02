@@ -14,6 +14,7 @@
     "./engine": "./src/engine/index.ts",
     "./coingecko": "./src/coingecko/index.ts",
     "./dataset": "./src/dataset/index.ts",
+    "./check": "./src/check/index.ts",
     "./ui": "./src/ui/index.ts",
     "./ui/proof.css": "./src/ui/proof.css"
   },

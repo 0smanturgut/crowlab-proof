@@ -1,6 +1,7 @@
 import buyEveryLaunch from "../../strategies/buy-every-launch.json";
 import earlyMomentum from "../../strategies/early-momentum.json";
 import nearGraduation from "../../strategies/near-graduation.json";
+import { decodeFillCheck, type FillCheckReport } from "../check/fillcheck";
 import { type Dataset, decodeDataset } from "../dataset/dataset";
 import type { Strategy } from "../engine/strategy";
 
@@ -24,12 +25,17 @@ export interface DatasetSource {
   load(id: string): Promise<Dataset>;
   /** What the server is building now, when it builds datasets itself. */
   status?(): Promise<BuildStatus>;
+  /** The latest fill check, or null when there is none. */
+  fillCheck?(): Promise<FillCheckReport | null>;
 }
 
-/** GET `${base}` lists datasets; GET `${base}/${id}` returns one; `statusUrl` reports a build. */
+/**
+ * GET `${base}` lists datasets; GET `${base}/${id}` returns one; `statusUrl` reports a build;
+ * `fillCheckUrl` returns the latest fill check (404 when there is none).
+ */
 export function httpSource(
   base: string,
-  o: { statusUrl?: string; fetch?: typeof fetch } = {},
+  o: { statusUrl?: string; fillCheckUrl?: string; fetch?: typeof fetch } = {},
 ): DatasetSource {
   const f = o.fetch ?? ((input: RequestInfo | URL, init?: RequestInit) => fetch(input, init));
   const get = async (url: string) => {
@@ -38,10 +44,21 @@ export function httpSource(
     return res.text();
   };
   const statusUrl = o.statusUrl;
+  const fillCheckUrl = o.fillCheckUrl;
   return {
     list: async () => JSON.parse(await get(base)) as DatasetInfo[],
     load: async (id) => decodeDataset(await get(`${base}/${encodeURIComponent(id)}`)),
     ...(statusUrl ? { status: async () => JSON.parse(await get(statusUrl)) as BuildStatus } : {}),
+    ...(fillCheckUrl
+      ? {
+          fillCheck: async () => {
+            const res = await f(fillCheckUrl, { headers: { accept: "application/json" } });
+            if (res.status === 404) return null;
+            if (!res.ok) throw new Error(`${fillCheckUrl} answered ${res.status}.`);
+            return decodeFillCheck(await res.text());
+          },
+        }
+      : {}),
   };
 }
 
@@ -74,6 +91,13 @@ export function mergedSource(
       const source = byName.get(id.slice(0, cut));
       if (cut < 0 || !source) throw new Error(`No such dataset: ${id}.`);
       return source.load(id.slice(cut + 1));
+    },
+    fillCheck: async () => {
+      for (const p of parts) {
+        const r = await p.source.fillCheck?.().catch(() => null);
+        if (r) return r;
+      }
+      return null;
     },
     ...(withStatus?.status
       ? { status: () => (withStatus.status as () => Promise<BuildStatus>)() }
