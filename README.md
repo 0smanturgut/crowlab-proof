@@ -1,59 +1,115 @@
 # CrowLab Proof
 
-**Memecoin backtests lie, because they only look at the coins that survived. CrowLab Proof tests a trading rule on every coin, dead ones included.**
+**Memecoin backtests lie, because they only look at the coins that survived. CrowLab Proof tests a trading rule on every coin, dead ones included, and checks its own fills against real trades on Solana.**
 
-Built for Long Tail, the Coingecko API × Superteam hackathon on Solana, in the Trading & Financial Markets track.
+**Live: [crowlab.ai/proof](https://crowlab.ai/proof)** · Long Tail hackathon (Coingecko API × Superteam) · Trading & Financial Markets track
 
-> Status (2 Dec 2026): the engine, the Coingecko client, the dataset builder, the command line and the web app are built and tested. The live page on crowlab.ai, arming a rule as live orders and the demo video are in progress.
+![Buy every launch on 29 Nov 2026. A survivors-only backtest sees no trades. On every coin, dead ones included, the average trade is −20.3%, and all 30 trades were in coins that died.](docs/results.png)
+
+_"Buy every launch" on 29 Nov 2026. A survivors-only test sees no trades at all. On every coin, dead ones included, all 30 trades were in coins that died, and the average trade lost 20.3%._
+
+## Try it in a minute
+
+- **On the web:** open [crowlab.ai/proof](https://crowlab.ai/proof), pick an example rule, and compare "every coin" with "survivors only". Open "Show the data" on any trade to see the candles and fills behind it. Scroll to "Are the numbers right?" for the fill check.
+- **On your machine:** `pnpm install && pnpm app`. The app lists the daily datasets published on crowlab.ai, so it works without a key and without building anything.
 
 ## The problem
 
-Most memecoins on Solana die within hours. A rule like "buy when the market cap passes $6k, sell at 2x or −35%" looks great when you test it on coins that are still trading, because the coins that went to zero are no longer in the list you test on. That is survivorship bias, and it is why most backtests of memecoin strategies are fiction.
+Most memecoins on Solana die within hours. Take a rule like "buy when the market cap passes $6k, sell at 2x or −35%". Tested on coins that are still trading, it looks great, because the coins that went to zero are no longer in the list. That is survivorship bias, and it is why most backtests of memecoin strategies are fiction.
 
 ## What Proof does
 
-1. **Tests on the graveyard too.** The coin list is every launch in the period, taken from CrowLab's own index of Pump's onchain launch events. A coin is in the list whether it lived or died. Prices come from Coingecko's onchain candles.
-2. **Gets the fills right.**
-   - Reserves are rebuilt from the price alone, because a Pump bonding curve is a constant product on virtual reserves. Every simulated buy and sell is therefore priced to the token: the unit tests match Pump's own SDK to 1 part in 10 million.
-   - CrowLab's 0.8% fee, Pump's fee, PumpSwap's tiered fees (read from chain), the network fee and price impact are all itemised on every trade.
+1. **Tests on the graveyard too.** The coin list is every launch in the period, from CrowLab's index of Pump's onchain launch events. A coin is in the list whether it lived or died. Prices come from Coingecko's onchain candles.
+2. **Gets the fills right, and proves it.** Every trade opens to the candles and the fills behind it:
+
+   ![One trade opened: the coin's candles with the buy and the sell, the itemised fills, and the raw Coingecko candles behind them.](docs/trade.png)
+   - A Pump bonding curve is a constant product on virtual reserves, so the reserves can be rebuilt from the price alone. Every simulated buy and sell is priced to the token.
+   - CrowLab's 0.8% fee, Pump's fee, PumpSwap's tiered fees (read from chain), the network fee and price impact are itemised on every trade.
+   - The fill check (below) re-prices real Pump trades and compares the result with their Solana transactions.
 3. **Fills pessimistically.**
    - Entry is at the signal candle's close, or at the next minute's open if that is higher.
    - When a candle touches both the stop and the target, the stop counts first.
    - A gap through the stop sells at the open.
    - A dead coin is valued at what selling it would really return.
 4. **Shows the bias.** The same trades are summarised twice: on every coin, and on the survivors only. The difference is the part of the "edge" that was never there.
-5. **Shows coverage.** Coins without candles are counted and shown, never dropped quietly.
+5. **Shows coverage and the margin of error.** Coins without candles are counted and shown, never dropped quietly. The fill check measures how far minute candles can sit from the real price, so results come with their margin.
+
+**What is left out, and why.** About half of Pump's launches use mayhem mode. They are counted and shown, but not tested. On a standard curve, the product of the virtual reserves stays fixed from trade to trade (32.19 billion, up to rounding). On a mayhem curve, we read the first trades from chain and the product moved between them: 32 billion, then 45, 41 and 29. So a mayhem coin's reserves cannot be rebuilt from its price, and a fill priced from the candle would be a guess. Proof leaves those coins out rather than guess.
+
+## Are the numbers right? The fill check
+
+`pnpm proof fillcheck` takes recent trades on busy Pump curve pools from Coingecko and reads each one's transaction from Solana. In that transaction, the program's own `TradeEvent` records:
+
+- the amounts,
+- every fee,
+- the curve's reserves after the trade.
+
+Proof's engine is given only the price before the trade and the amount in, as a backtest would be. Its fill is then compared with the chain.
+
+Latest run (2 Dec 2026, 120 trades in 12 pools, keyless Coingecko and the public Solana RPC):
+
+| Check                                                                | Result                                                   |
+| -------------------------------------------------------------------- | -------------------------------------------------------- |
+| Tokens or SOL out, engine vs chain (106 trades of 0.001 SOL or more) | median error 0.00000095%, worst 0.00008%                 |
+| All 120, the 14 dust trades under 0.001 SOL included                 | buys at most 0.08 tokens off, sells at most 4.3 lamports |
+| Pump's fee rate, engine vs program                                   | right on 120 of 120                                      |
+| Curve reserves rebuilt from the price alone                          | worst error 0.000015%                                    |
+| Coingecko's trade amounts vs the transaction                         | equal to the unit on 120 of 120                          |
+| Minute candle vs the curve's real price at the trade                 | median gap 0.54%, 90% within 9.4%                        |
+| Proof's buy price at or above the real price                         | 79% of buys                                              |
+
+![The fill check: 120 real Pump trades re-priced by Proof's engine and compared with their Solana transactions.](docs/fillcheck.png)
+
+So the engine's math is right. The data has a resolution: a minute candle cannot show where in the minute the price was. Proof's pessimistic entry covers most of that gap, not all of it, so results are an estimate with that margin.
+
+The live page shows the latest check, and every trade in it links to its transaction on Solscan.
 
 ## How Coingecko API is used
 
-| Data                                     | Endpoint                                                            | Used for                                                                    |
-| ---------------------------------------- | ------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| Pools of each coin                       | `/onchain/networks/solana/tokens/{mint}/pools`                      | Find the coin's Pump curve pool and the PumpSwap pool it graduated into     |
-| Minute candles in SOL (`currency=token`) | `/onchain/networks/solana/pools/{pool}/ohlcv/minute`                | Entry signals, stops, targets, and the price that fixes the pool's reserves |
-| SOL price history                        | `/coins/solana/market_chart/range` (keyless: SOL/USDC pool candles) | Market caps and results in USD                                              |
+| Data                                     | Endpoint                                                               | Used for                                                                               |
+| ---------------------------------------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Pools of each coin                       | `/onchain/networks/solana/tokens/{mint}/pools`                         | Find the coin's Pump curve pool and the PumpSwap pool it graduated into                |
+| Minute candles in SOL (`currency=token`) | `/onchain/networks/solana/pools/{pool}/ohlcv/minute`                   | Entry signals, stops, targets, and the price that fixes the pool's reserves            |
+| SOL price history                        | `/coins/solana/market_chart/range` (keyless: SOL/USDC pool candles)    | Market caps and results in USD                                                         |
+| Busiest Pump curve pools                 | `/onchain/networks/solana/dexes/pump-fun/pools?sort=h24_tx_count_desc` | Picking pools for the fill check                                                       |
+| A pool's recent trades                   | `/onchain/networks/solana/pools/{pool}/trades`                         | The trades the fill check re-prices, and Coingecko's amounts to compare with the chain |
 
 - The key is sent only in a request header. It never appears in a URL, a log, an error or the "Show the data" view.
-- Calls are spaced to the plan's rate limit and retried on 429 with `Retry-After`.
+- Calls are spaced to the plan's rate limit. A 429 widens the spacing, and each success narrows it back.
 - Old candles are cached for a day.
 - Every number in a result can be traced to the Coingecko call and candle behind it.
 
 ## How Solana is used
 
-- **Onchain launch index**: every coin in the test comes from Pump's onchain `create` events, read by CrowLab's indexer. The list is not filtered through a market-data provider's notion of which coins matter.
-- **Onchain program state**: the curve constants and fee tiers come from Pump's `Global` account and fee config accounts on mainnet.
-- **Execution** (in progress): on crowlab.ai a tested rule becomes live stop-loss, take-profit and trailing orders, signed by the user's own wallet.
+- **Onchain launch index.** Every coin in the test comes from Pump's onchain `create` events, read by CrowLab's indexer. No market-data provider decides which coins count.
+- **The program as ground truth.** The fill check reads trades with `getTransaction` and decodes Pump's `TradeEvent` from the transaction's inner instructions. The layout comes from Pump's IDL, and no SDK is needed (`src/check/solana.ts`). The event's amounts, fees and reserves are what the engine is scored against.
+- **Onchain program state.** The curve constants and fee tiers come from Pump's `Global` account and fee config accounts on mainnet.
+- **Next:** on crowlab.ai a tested rule becomes live stop-loss, take-profit and trailing orders, signed by the user's own wallet.
 
 ## Run it
 
-Requires Node 24+ and pnpm 9.
+Requires Node 20+ and pnpm 9.
 
 ```bash
 pnpm install
-cp .env.example .env   # add your Coingecko API key, or leave it empty for keyless onchain data
+cp .env.example .env   # optional: a Coingecko key, and a Solana RPC for the fill check
 pnpm test
 ```
 
-### 1. Build a dataset
+### 1. Use the web app
+
+```bash
+pnpm app
+```
+
+Open the printed address. The app lists your own datasets in `data/` and the daily datasets published on crowlab.ai. It re-runs the test as you change the rule, and opens "Show the data" for any trade, which shows:
+
+- the coin's candles,
+- the itemised fills,
+- the raw Coingecko candle behind the buy and the sell,
+- a keyless link to check that candle yourself.
+
+### 2. Build a dataset
 
 A dataset is a sample of every Pump launch in a window, with each coin's Coingecko candles. The coin list comes from CrowLab's public API (`https://crowlab.ai/api/v1/proof/launches`, no key), so dead coins are in it.
 
@@ -61,13 +117,13 @@ A dataset is a sample of every Pump launch in a window, with each coin's Coingec
 pnpm proof dataset --from 2026-11-28T00:00Z --to 2026-11-29T00:00Z --sample 300
 ```
 
-- Each coin takes two or three Coingecko calls. With a paid key (`COINGECKO_API_PLAN=pro`, 500 calls a minute), 300 coins take about two minutes; a demo key allows 30 calls a minute.
-- Without a key, the keyless onchain API is used. It allowed 5 to 10 calls a minute in our tests, so expect 30 to 60 minutes for 100 coins.
-- Most Pump coins die within hours, so only a large sample has enough survivors to compare "every coin" with "survivors only": use 1,000 coins or more.
-- Responses are cached in `.cache/` and datasets saved in `data/`. Both are git-ignored, because Coingecko's data is not ours to publish.
+- Each coin takes two or three Coingecko calls. With a paid key (`COINGECKO_API_PLAN=pro`, 500 calls a minute), 300 coins take about two minutes. A demo key allows 30 calls a minute.
+- Without a key, the keyless onchain API is used. It allowed 5 to 10 calls a minute in our tests, so 40 coins take about 20 minutes. It refuses calls from cloud networks such as Cloudflare's.
+- Most Pump coins die within hours, so only a large sample has enough survivors to compare "every coin" with "survivors only". Use 1,000 coins or more.
+- Responses are cached in `.cache/` and datasets are saved in `data/`. Both are git-ignored, because Coingecko's data is not ours to publish.
 - If some coins fail to load, `--resume data/<file>.json` keeps the rest and retries those.
 
-### 2. Test a rule
+### 3. Test a rule
 
 ```bash
 pnpm proof strategies
@@ -76,21 +132,38 @@ pnpm proof backtest --data data/<file>.json --strategy early-momentum --trades 1
 
 The report puts the rule's result on every coin next to its result on the survivors only. Rules are plain JSON (see `strategies/`), in the same vocabulary as CrowLab's live orders.
 
-### 3. Use the web app
+### 4. Check the numbers
 
 ```bash
-pnpm app
+pnpm proof fillcheck --pools 12 --per-pool 10
 ```
 
-Open the printed address. The app lists the datasets in `data/`, re-runs the test as you change the rule, and opens "Show the data" for any trade: the coin's candles, the itemised fills, the raw Coingecko candle behind the buy and the sell, and a keyless link to check that candle yourself.
+Keyless, the run above took about 12 minutes, mostly waiting on Coingecko's rate limit. The report and its file (`data/fillcheck_<time>.json`) list every trade with its signature, so each one can be checked on any Solana explorer.
 
-## What is new since 1 Dec 2026
+## Built during the hackathon
 
-CrowLab (crowlab.ai) existed before the hackathon. Everything in this repository was written from 1 Dec 2026 onwards. In the CrowLab monorepo it lives in `proof/`; the last commit before the hackathon is tagged `pre-longtail`.
+CrowLab Proof was built for this hackathon. Work on it started on 2 Dec 2026, inside the build window, and this repository's history starts there.
+
+Proof runs on crowlab.ai, the founder's Solana trading app. Before the hackathon that app was in development: the site was online, but it had not been launched or announced anywhere and had no users. Proof is a separate feature, and it is the whole of this entry.
+
+Built from 1 Dec onwards, all of it new:
+
+- **This repository:**
+  - the backtest engine and its Pump curve math,
+  - the Coingecko client,
+  - the dataset format and builder,
+  - the fill check,
+  - the command line and the web app.
+- **On crowlab.ai:**
+  - the [/proof](https://crowlab.ai/proof) page,
+  - the daily dataset builder,
+  - the public endpoints `/api/v1/proof/launches`, `/datasets`, `/status` and `/fillcheck`.
+
+Used as it was before 1 Dec, and only read by Proof: CrowLab's indexer of Pump launch events, which supplies the coin list, and the site that hosts the page. The app's own trading code prices live orders from onchain accounts; Proof's engine is a separate implementation that prices trades from candles, and the two share no code.
 
 ## Data attribution
 
-On-chain data powered by [Coingecko API](https://www.coingecko.com/en/api?utm_source=crowlab&utm_medium=referral). CrowLab is not affiliated with or endorsed by Coingecko.
+On-chain data powered by [Coingecko API](https://www.coingecko.com/en/api?utm_source=crowlab&utm_medium=referral). CrowLab is not affiliated with or endorsed by Coingecko or Pump.
 
 ## License
 

@@ -26,7 +26,7 @@ export function formatCoverage(d: Dataset, c: Coverage): string[] {
     `Coins:    ${int(c.sampled)} launches: ${which} standard Pump launches between ${date(u.window.from)} and ${date(u.window.to)} UTC.`,
     ...(c.mayhem
       ? [
-          `          ${int(c.mayhem)} more were mayhem-mode launches (a different curve), not tested yet.`,
+          `          ${int(c.mayhem)} more were mayhem-mode launches, left out: their curve's reserves move between trades.`,
         ]
       : []),
     `Coverage: ${int(c.withCandles)} with Coingecko candles (${c.withCandlesPct.toFixed(1)}%), ${int(c.noCandles)} with none (tested as no trade), ${int(c.graduated)} reached PumpSwap${delay}.`,
@@ -137,7 +137,7 @@ export function formatFillCheck(r: FillCheckReport, o: { trades?: number } = {})
     `  All ${int(standard)}, dust included: buys at most ${small(s.output.maxAbsTokens)} tokens off, sells ${units(s.output.maxAbsLamports)} lamports, fees ${units(s.fee.maxAbsLamports)} lamports`,
     `  Curve reserves      rebuilt from the price alone, worst error ${small(s.reserves.maxAbsPct)}%`,
     ...(s.mayhem
-      ? [`  ${int(s.mayhem)} mayhem-mode trades are listed but not scored: a different curve.`]
+      ? [`  ${int(s.mayhem)} mayhem-mode trades are listed but not scored: their curve's reserves move between trades.`]
       : []),
     "",
     `Coingecko vs chain: ${int(s.coingecko.matching)} of ${int(s.coingecko.checked)} trades have the same amounts to the unit.`,

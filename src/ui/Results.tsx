@@ -80,7 +80,11 @@ const ROWS: [string, (s: Summary) => string, ((s: Summary) => number)?][] = [
   ["Largest drawdown", (s) => (s.trades ? plainSol(s.maxDrawdownSol) : "–")],
   [
     "Best / worst trade",
-    (s) => (s.trades ? `${pct(s.bestReturnPct, 0)} / ${pct(s.worstReturnPct, 0)}` : "–"),
+    // Whole percents, except under 10% either way: a best trade of −0.4% must not read "0%".
+    (s) =>
+      s.trades
+        ? `${pct(s.bestReturnPct, Math.abs(s.bestReturnPct) < 10 ? 1 : 0)} / ${pct(s.worstReturnPct, Math.abs(s.worstReturnPct) < 10 ? 1 : 0)}`
+        : "–",
   ],
 ];
 

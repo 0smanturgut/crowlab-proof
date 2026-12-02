@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { CheckedTrade, FillCheckReport } from "../check/fillcheck";
+import { type CheckedTrade, DUST_SOL, type FillCheckReport } from "../check/fillcheck";
 import { ATTRIBUTION } from "../coingecko/attribution";
 import { int, plainPct, utc } from "./format";
 
@@ -14,7 +14,7 @@ function errorPct(v: number | null): string {
 
 const amount = (t: CheckedTrade, v: number) =>
   t.side === "buy"
-    ? `${v.toLocaleString("en-US", { maximumFractionDigits: 2 })} tokens`
+    ? `${v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} tokens`
     : `${v.toFixed(6)} SOL`;
 
 function Tile(p: { kicker: string; value: string; note: string; tone?: "good" | "warn" }) {
@@ -48,7 +48,7 @@ export function FillCheck({ report }: { report: FillCheckReport }) {
         <Tile
           kicker="Engine vs chain"
           value={errorPct(s.output.medianAbsPct)}
-          note={`median error on the tokens or SOL out, ${int(s.scored)} trades; worst ${errorPct(s.output.maxAbsPct)}`}
+          note={`median error on the tokens or SOL out, ${int(s.scored)} trades of ${DUST_SOL} SOL or more; worst ${errorPct(s.output.maxAbsPct)}`}
           tone="good"
         />
         <Tile
@@ -75,8 +75,10 @@ export function FillCheck({ report }: { report: FillCheckReport }) {
         minute the price was, so any minute backtest carries a gap like the one above.
         {above !== null &&
           ` Proof buys at the candle's close or the next minute's open, whichever is higher: that price was at or above the real one on ${(above * 100).toFixed(0)}% of buys. Read results as an estimate with this margin, not a promise.`}
+        {s.trades - s.mayhem > s.scored &&
+          ` Trades under ${DUST_SOL} SOL are marked dust and scored in whole lamports and token units, because the program rounds to the lamport.`}
         {s.mayhem > 0 &&
-          ` ${int(s.mayhem)} mayhem-mode trades are shown but not scored: a different curve.`}
+          ` ${int(s.mayhem)} mayhem-mode trades are shown but not scored: their curve's reserves move between trades.`}
       </p>
 
       <button type="button" className="pf-more" onClick={() => setOpen((v) => !v)}>
@@ -111,7 +113,10 @@ export function FillCheck({ report }: { report: FillCheckReport }) {
                     </a>
                     {t.mayhem ? <small className="faint"> mayhem</small> : null}
                   </td>
-                  <td>{t.side}</td>
+                  <td>
+                    {t.side}
+                    {t.sizeSol < DUST_SOL ? <small className="faint"> dust</small> : null}
+                  </td>
                   <td className="mono">{amount(t, t.chain.output)}</td>
                   <td className="mono">{amount(t, t.engine.output)}</td>
                   <td className="mono">{errorPct(t.outputErrPct)}</td>

@@ -47,7 +47,9 @@ function Coverage({ d }: { d: Dataset }) {
         <span>first candle a median {minutes(c.firstCandleDelayMedianMin)} after launch</span>
       )}
       {c.mayhem > 0 && (
-        <span className="faint">{int(c.mayhem)} mayhem-mode launches not tested yet</span>
+        <span className="faint" title="On chain, a mayhem-mode curve's reserves move between trades, so a fill cannot be priced from the candle alone.">
+          {int(c.mayhem)} mayhem-mode launches left out: their curve's reserves move between trades
+        </span>
       )}
       {c.excluded + c.failed > 0 && (
         <span className="warn">
