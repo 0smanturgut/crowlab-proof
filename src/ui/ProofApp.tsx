@@ -257,6 +257,15 @@ export function ProofApp({
                 so far. It appears here as soon as every coin is in, dead ones included.
               </p>
             </div>
+          ) : source?.status && infos?.length === 0 ? (
+            <div className="pf-welcome">
+              <h2>The first dataset is on its way</h2>
+              <p>
+                The server builds one for each finished day: a sample of that day's Pump launches,
+                dead coins included, with each coin's Coingecko candles. Check back shortly, or open
+                a dataset file you built yourself.
+              </p>
+            </div>
           ) : (
             <div className="pf-welcome">
               <h2>Load a dataset to start</h2>
