@@ -40,6 +40,10 @@ describe("formats", () => {
     expect(pct(12.345)).toBe("+12.3%");
     expect(pct(-5)).toBe("−5.0%");
     expect(sol(-0.1234)).toBe("−0.123 SOL");
+    // A number that rounds to zero carries no sign.
+    expect(pct(-0.3, 0)).toBe("0%");
+    expect(sol(0.0002)).toBe("0.000 SOL");
+    expect(pct(0.06)).toBe("+0.1%");
     expect(tinyPrice(0.00000002812)).toBe("0.0₇2812");
     expect(tinyPrice(0.5)).toBe("0.5000");
     expect(usd(6234)).toBe("$6.2k");

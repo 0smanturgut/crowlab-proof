@@ -2,8 +2,15 @@
 
 const MINUS = "−";
 
+/** A sign in front, unless the shown number rounds to zero ("0%", never "−0%"). */
 export const signed = (text: string, v: number) =>
-  v > 0 ? `+${text}` : v < 0 ? `${MINUS}${text.replace("-", "")}` : text;
+  !/[1-9]/.test(text)
+    ? text
+    : v > 0
+      ? `+${text}`
+      : v < 0
+        ? `${MINUS}${text.replace("-", "")}`
+        : text;
 
 export const pct = (v: number, digits = 1) => signed(`${Math.abs(v).toFixed(digits)}%`, v);
 export const plainPct = (v: number, digits = 1) => `${v.toFixed(digits)}%`;
