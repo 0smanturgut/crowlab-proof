@@ -1,0 +1,22 @@
+{
+  "name": "@crowlab/proof",
+  "version": "0.1.0",
+  "private": true,
+  "description": "CrowLab Proof: test a memecoin trading rule on every coin, dead ones included. Coingecko onchain data and exact Pump curve math.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./engine": "./src/engine/index.ts",
+    "./coingecko": "./src/coingecko/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "typescript": "5.9.3",
+    "vitest": "5.1.0"
+  }
+}
