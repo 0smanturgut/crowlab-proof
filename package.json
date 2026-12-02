@@ -16,6 +16,7 @@
     "./dataset": "./src/dataset/index.ts",
     "./check": "./src/check/index.ts",
     "./board": "./src/board/index.ts",
+    "./live": "./src/live/index.ts",
     "./ui": "./src/ui/index.ts",
     "./ui/proof.css": "./src/ui/proof.css"
   },

@@ -20,6 +20,7 @@ const source = mergedSource([
       statusUrl: `${CROWLAB}/status`,
       fillCheckUrl: `${CROWLAB}/fillcheck`,
       boardUrl: `${CROWLAB}/rules`,
+      liveUrl: `${CROWLAB}/live`,
     }),
   },
 ]);

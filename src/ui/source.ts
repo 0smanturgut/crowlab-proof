@@ -4,6 +4,7 @@ import nearGraduation from "../../strategies/near-graduation.json";
 import { decodeFillCheck, type FillCheckReport } from "../check/fillcheck";
 import { type Dataset, decodeDataset } from "../dataset/dataset";
 import type { Strategy } from "../engine/strategy";
+import type { LiveReport } from "../live/runner";
 
 /** What the dataset picker shows before a dataset is loaded. */
 export interface DatasetInfo {
@@ -49,16 +50,24 @@ export interface DatasetSource {
   fillCheck?(): Promise<FillCheckReport | null>;
   /** Rules committed on Solana. */
   board?(): Promise<Board>;
+  /** The committed rules running live, on paper (ADR-0084). */
+  live?(): Promise<LiveReport>;
 }
 
 /**
  * GET `${base}` lists datasets; GET `${base}/${id}` returns one; `statusUrl` reports a build;
  * `fillCheckUrl` returns the latest fill check (404 when there is none); `boardUrl` lists the
- * rules committed on Solana.
+ * rules committed on Solana; `liveUrl` reports their live paper runs.
  */
 export function httpSource(
   base: string,
-  o: { statusUrl?: string; fillCheckUrl?: string; boardUrl?: string; fetch?: typeof fetch } = {},
+  o: {
+    statusUrl?: string;
+    fillCheckUrl?: string;
+    boardUrl?: string;
+    liveUrl?: string;
+    fetch?: typeof fetch;
+  } = {},
 ): DatasetSource {
   const f = o.fetch ?? ((input: RequestInfo | URL, init?: RequestInit) => fetch(input, init));
   const get = async (url: string) => {
@@ -69,6 +78,7 @@ export function httpSource(
   const statusUrl = o.statusUrl;
   const fillCheckUrl = o.fillCheckUrl;
   const boardUrl = o.boardUrl;
+  const liveUrl = o.liveUrl;
   return {
     list: async () => JSON.parse(await get(base)) as DatasetInfo[],
     load: async (id) => decodeDataset(await get(`${base}/${encodeURIComponent(id)}`)),
@@ -84,6 +94,7 @@ export function httpSource(
         }
       : {}),
     ...(boardUrl ? { board: async () => JSON.parse(await get(boardUrl)) as Board } : {}),
+    ...(liveUrl ? { live: async () => JSON.parse(await get(liveUrl)) as LiveReport } : {}),
   };
 }
 
@@ -129,6 +140,7 @@ export function mergedSource(
       ? { status: () => (withStatus.status as () => Promise<BuildStatus>)() }
       : {}),
     ...(withBoard?.board ? { board: () => (withBoard.board as () => Promise<Board>)() } : {}),
+    ...(withBoard?.live ? { live: () => (withBoard.live as () => Promise<LiveReport>)() } : {}),
   };
 }
 

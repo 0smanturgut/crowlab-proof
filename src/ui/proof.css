@@ -670,7 +670,7 @@
   letter-spacing: -0.02em;
 }
 .pf-board-table table {
-  min-width: 660px;
+  min-width: 780px;
 }
 .pf-board-table td {
   vertical-align: top;
@@ -683,6 +683,24 @@
 }
 .pf-board-table tbody tr {
   cursor: default;
+}
+.pf-board-table .pf-link {
+  padding: 0;
+  margin-top: 2px;
+}
+.pf-live-row > td {
+  padding: 4px 8px 14px;
+  background: var(--surface-2, #0f141b);
+}
+.pf-live-trades table {
+  font-size: 12px;
+}
+.pf-live-trades td {
+  white-space: nowrap;
+}
+.pf-live-trades .pf-live-note {
+  margin: 6px 0;
+  white-space: normal;
 }
 .pf-app .small {
   font-size: 12px;

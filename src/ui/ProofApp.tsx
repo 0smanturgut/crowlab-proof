@@ -5,6 +5,7 @@ import { solUsdLookup } from "../coingecko/onchain";
 import { backtestDataset, type Dataset, datasetCoverage, decodeDataset } from "../dataset/dataset";
 import type { Trade } from "../engine/simulate";
 import { type Strategy, strategyProblems } from "../engine/strategy";
+import type { LiveReport } from "../live/runner";
 import { BoardView } from "./Board";
 import { FillCheck } from "./FillCheck";
 import { int, minutes, ordinal, utc } from "./format";
@@ -76,8 +77,6 @@ export interface ProofAppProps {
   source?: DatasetSource;
   /** The test on crowlab.ai, for links. Null on crowlab.ai itself: links point at this page. */
   crowlabUrl?: string | null;
-  /** On crowlab.ai, once arming exists: turn the rule into live orders. */
-  onArm?: (s: Strategy) => void;
   /**
    * On crowlab.ai: sign the rule's fingerprint on Solana with the visitor's wallet (ADR-0083).
    * Resolves with the committed rule, or rejects with a message for the visitor.
@@ -94,7 +93,6 @@ const BUILD_DAY = new Intl.DateTimeFormat("en-GB", {
 export function ProofApp({
   source,
   crowlabUrl = "https://crowlab.ai/proof",
-  onArm,
   onCommit,
 }: ProofAppProps) {
   const [infos, setInfos] = useState<DatasetInfo[] | null>(null);
@@ -111,6 +109,7 @@ export function ProofApp({
   const [build, setBuild] = useState<BuildStatus["building"]>(null);
   const [check, setCheck] = useState<FillCheckReport | null>(null);
   const [board, setBoard] = useState<Board | null>(null);
+  const [live, setLive] = useState<LiveReport | null>(null);
   const [commitName, setCommitName] = useState("");
   const [commit, setCommit] = useState<
     | { phase: "idle" }
@@ -158,6 +157,19 @@ export function ProofApp({
       .then(setBoard)
       .catch(() => setBoard(null));
   }, [source, load]);
+
+  // The live paper runs move every few seconds; the board polls them while the page is open.
+  useEffect(() => {
+    if (!source?.live) return;
+    const read = () =>
+      source
+        .live?.()
+        .then(setLive)
+        .catch(() => undefined);
+    void read();
+    const timer = setInterval(read, 30_000);
+    return () => clearInterval(timer);
+  }, [source]);
 
   // A new rule starts with its own name; an edit keeps whatever the visitor typed.
   useEffect(() => {
@@ -289,16 +301,7 @@ export function ProofApp({
             <button type="button" className="pf-btn" onClick={() => void copy()}>
               {copied ? "Link copied" : "Copy a link to this test"}
             </button>
-            {onArm ? (
-              <button
-                type="button"
-                className="pf-btn pf-primary"
-                disabled={problems.length > 0}
-                onClick={() => onArm(strategy)}
-              >
-                Arm this rule
-              </button>
-            ) : crowlabUrl ? (
+            {crowlabUrl ? (
               <a className="pf-btn pf-primary" href={link} target="_blank" rel="noreferrer">
                 Open on crowlab.ai
               </a>
@@ -307,7 +310,7 @@ export function ProofApp({
           {onCommit && (
             <div className="pf-commit">
               <label>
-                Name it, then commit it
+                Name it, then commit and arm it
                 <input
                   value={commitName}
                   maxLength={60}
@@ -326,23 +329,22 @@ export function ProofApp({
               {commit.phase === "done" && (
                 <p className="pf-note up">
                   {commit.rule.committedAt !== null
-                    ? `Committed at ${utc(commit.rule.committedAt)}. The board tests it from the next UTC day.`
+                    ? `Committed at ${utc(commit.rule.committedAt)}. It runs live on paper within a minute, and the daily test starts the next UTC day.`
                     : "Sent. It joins the board as soon as Solana confirms it, usually within a minute."}
                 </p>
               )}
               {commit.phase === "error" && <p className="pf-note warn">{commit.message}</p>}
               <p className="pf-note">
                 Your wallet signs a memo holding this rule's fingerprint, so the rule cannot be
-                changed after its results are in. The network fee is under 0.00001 SOL; CrowLab
-                holds no key and charges nothing.
+                changed after its results are in. Then the rule is armed on paper: it trades new
+                launches live, at Solana's prices, with no money at stake. The network fee is under
+                0.00001 SOL; CrowLab holds no key and charges nothing.
               </p>
             </div>
           )}
           <p className="pf-note">
-            {onArm
-              ? "Arming turns the rule into live orders, signed by your own wallet."
-              : "Coming next on crowlab.ai: arm a tested rule as live stop-loss, take-profit and trailing orders, signed by your own wallet."}{" "}
-            A backtest is not a promise: it shows what the rule would have done.
+            A backtest is not a promise: it shows what the rule would have done. That is why
+            committed rules also run live, on paper, where nobody can tune them.
           </p>
         </aside>
 
@@ -385,6 +387,7 @@ export function ProofApp({
       {board && infos && (
         <BoardView
           board={board}
+          live={live}
           infos={infos}
           load={loadForBoard}
           onTry={(rule) => {
