@@ -13,7 +13,8 @@ export interface Launch {
   deployerPriorLaunches?: number;
 }
 
-export type Excluded = "not_sol_quoted" | "no_pool";
+/** Coins left out of a test, counted and shown. Coins with no pool stay in (most never traded). */
+export type Excluded = "not_sol_quoted";
 
 export type LoadedCoin =
   | { ok: true; coin: CoinHistory }
@@ -37,7 +38,6 @@ export async function loadCoinHistory(
       (a, b) =>
         (a.createdAt ?? Number.POSITIVE_INFINITY) - (b.createdAt ?? Number.POSITIVE_INFINITY),
     )[0];
-  if (!curve && !amm) return { ok: false, mint: launch.mint, reason: "no_pool" };
   if ([curve, amm].some((p) => p && p.quoteToken !== WSOL))
     return { ok: false, mint: launch.mint, reason: "not_sol_quoted" };
 

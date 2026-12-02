@@ -92,7 +92,7 @@ export function createCoingecko(config: CoingeckoConfig = {}): Coingecko {
   const sleep = config.sleep ?? ((ms: number) => new Promise((r) => setTimeout(r, ms)));
   const now = config.now ?? Date.now;
   const spacingMs = 60_000 / (config.callsPerMinute ?? DEFAULT_RPM[plan]);
-  const maxRetries = config.maxRetries ?? 4;
+  const maxRetries = config.maxRetries ?? (plan === "public" ? 5 : 4);
   const timeoutMs = config.timeoutMs ?? 20_000;
   const log: CallRecord[] = [];
   let nextSlot = 0;
@@ -159,7 +159,9 @@ export function createCoingecko(config: CoingeckoConfig = {}): Coingecko {
           endpoint,
         );
       }
-      await sleep(retryAfterS ? retryAfterS * 1000 : Math.min(30_000, 1000 * 2 ** attempt));
+      // The keyless API counts per minute and sends no Retry-After, so it gets longer waits.
+      const backoffMs = (plan === "public" ? 10_000 : 1000) * 2 ** attempt;
+      await sleep(retryAfterS ? retryAfterS * 1000 : Math.min(60_000, backoffMs));
     }
   }
 
