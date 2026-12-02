@@ -4,7 +4,7 @@
 
 Built for Long Tail, the Coingecko API × Superteam hackathon on Solana, in the Trading & Financial Markets track.
 
-> Status (2 Dec 2026): the engine, the Coingecko client and the history loader are built and tested. The web app, the live page on crowlab.ai and the demo video are in progress.
+> Status (2 Dec 2026): the engine, the Coingecko client, the dataset builder, the command line and the web app are built and tested. The live page on crowlab.ai, arming a rule as live orders and the demo video are in progress.
 
 ## The problem
 
@@ -52,6 +52,36 @@ pnpm install
 cp .env.example .env   # add your Coingecko API key, or leave it empty for keyless onchain data
 pnpm test
 ```
+
+### 1. Build a dataset
+
+A dataset is a sample of every Pump launch in a window, with each coin's Coingecko candles. The coin list comes from CrowLab's public API (`https://crowlab.ai/api/v1/proof/launches`, no key), so dead coins are in it.
+
+```bash
+pnpm proof dataset --from 2026-11-28T00:00Z --to 2026-11-29T00:00Z --sample 300
+```
+
+- Each coin takes two or three Coingecko calls. With a paid key (`COINGECKO_API_PLAN=pro`, 500 calls a minute), 300 coins take about two minutes; a demo key allows 30 calls a minute.
+- Without a key, the keyless onchain API is used: expect around 20 minutes for 100 coins.
+- Responses are cached in `.cache/` and datasets saved in `data/`. Both are git-ignored, because Coingecko's data is not ours to publish.
+- If some coins fail to load, `--resume data/<file>.json` keeps the rest and retries those.
+
+### 2. Test a rule
+
+```bash
+pnpm proof strategies
+pnpm proof backtest --data data/<file>.json --strategy early-momentum --trades 10
+```
+
+The report puts the rule's result on every coin next to its result on the survivors only. Rules are plain JSON (see `strategies/`), in the same vocabulary as CrowLab's live orders.
+
+### 3. Use the web app
+
+```bash
+pnpm app
+```
+
+Open the printed address. The app lists the datasets in `data/`, re-runs the test as you change the rule, and opens "Show the data" for any trade: the coin's candles, the itemised fills, the raw Coingecko candle behind the buy and the sell, and a keyless link to check that candle yourself.
 
 ## What is new since 1 Dec 2026
 

@@ -1,0 +1,48 @@
+import { describe, expect, it } from "vitest";
+import type { Strategy } from "../engine/strategy";
+import { pct, sol, tinyPrice, usd } from "./format";
+import { decodeStrategy, encodeStrategy, ruleLink, strategyFromHash } from "./share";
+import { PRESETS } from "./source";
+
+const rule: Strategy = {
+  name: "Ünïcode rule ✓",
+  entry: { maxAgeMin: 30, venue: "curve", minVolumeUsd: 3000 },
+  exit: { stopLossPct: 35, takeProfitPct: 100 },
+  size: { mode: "fixed", sol: 0.5 },
+};
+
+describe("rule links", () => {
+  it("round-trips a rule through a link, unicode names included", () => {
+    const link = ruleLink("https://crowlab.ai/proof", rule);
+    expect(link).toMatch(/^https:\/\/crowlab\.ai\/proof#rule=[A-Za-z0-9_-]+$/);
+    expect(strategyFromHash(link.slice(link.indexOf("#")))).toEqual(rule);
+  });
+
+  it("refuses links that are not a valid rule", () => {
+    const enc = (v: unknown) => encodeStrategy(v as Strategy);
+    expect(decodeStrategy("%%%")).toBeNull();
+    expect(decodeStrategy(enc({ ...rule, exit: {} }))).toBeNull(); // no exit
+    expect(decodeStrategy(enc({ ...rule, entry: { maxAgeMin: "30" } }))).toBeNull();
+    expect(decodeStrategy(enc({ ...rule, entry: { venue: "moon" } }))).toBeNull();
+    expect(decodeStrategy(enc({ ...rule, size: { mode: "all-in" } }))).toBeNull();
+    expect(decodeStrategy(enc({ ...rule, name: "x".repeat(200) }))?.name).toHaveLength(80);
+    expect(strategyFromHash("#other=1")).toBeNull();
+  });
+
+  it("ships example rules that pass their own checks", () => {
+    expect(PRESETS).toHaveLength(3);
+    for (const p of PRESETS) expect(decodeStrategy(encodeStrategy(p))).toEqual(p);
+  });
+});
+
+describe("formats", () => {
+  it("writes signs, tiny prices and dollar amounts the way the page shows them", () => {
+    expect(pct(12.345)).toBe("+12.3%");
+    expect(pct(-5)).toBe("−5.0%");
+    expect(sol(-0.1234)).toBe("−0.123 SOL");
+    expect(tinyPrice(0.00000002812)).toBe("0.0₇2812");
+    expect(tinyPrice(0.5)).toBe("0.5000");
+    expect(usd(6234)).toBe("$6.2k");
+    expect(usd(1_450_000)).toBe("$1.45M");
+  });
+});

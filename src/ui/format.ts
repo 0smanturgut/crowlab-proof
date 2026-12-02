@@ -1,0 +1,56 @@
+/** Number formats for the Proof page. Pure, so they can be tested. */
+
+const MINUS = "−";
+
+export const signed = (text: string, v: number) =>
+  v > 0 ? `+${text}` : v < 0 ? `${MINUS}${text.replace("-", "")}` : text;
+
+export const pct = (v: number, digits = 1) => signed(`${Math.abs(v).toFixed(digits)}%`, v);
+export const plainPct = (v: number, digits = 1) => `${v.toFixed(digits)}%`;
+export const sol = (v: number, digits = 3) => signed(`${Math.abs(v).toFixed(digits)} SOL`, v);
+export const plainSol = (v: number, digits = 3) => `${v.toFixed(digits)} SOL`;
+export const int = (v: number) => v.toLocaleString("en-US");
+
+/** $6.2k, $1.4M */
+export function usd(v: number): string {
+  const a = Math.abs(v);
+  const s =
+    a >= 1e9
+      ? `${(a / 1e9).toFixed(2)}B`
+      : a >= 1e6
+        ? `${(a / 1e6).toFixed(2)}M`
+        : a >= 1e3
+          ? `${(a / 1e3).toFixed(1)}k`
+          : a.toFixed(0);
+  return `${v < 0 ? MINUS : ""}$${s}`;
+}
+
+const SUB = "₀₁₂₃₄₅₆₇₈₉";
+
+/** Tiny prices with the zeros counted: 0.00000002812 → 0.0₇2812 */
+export function tinyPrice(v: number): string {
+  if (!Number.isFinite(v) || v <= 0) return "0";
+  if (v >= 0.001) return v.toPrecision(4);
+  const zeros = Math.floor(-Math.log10(v));
+  const digits = Math.round(v * 10 ** (zeros + 4))
+    .toString()
+    .slice(0, 4);
+  const sub = String(zeros)
+    .split("")
+    .map((d) => SUB[Number(d)])
+    .join("");
+  return `0.0${sub}${digits}`;
+}
+
+/** 2026-11-28 14:05 UTC */
+export const utc = (unixS: number) =>
+  `${new Date(unixS * 1000).toISOString().replace("T", " ").slice(0, 16)} UTC`;
+
+export const minutes = (m: number) =>
+  m < 60
+    ? `${Math.round(m)} min`
+    : m < 2880
+      ? `${(m / 60).toFixed(1)} h`
+      : `${(m / 1440).toFixed(1)} d`;
+
+export const shortMint = (mint: string) => `${mint.slice(0, 4)}…${mint.slice(-4)}`;

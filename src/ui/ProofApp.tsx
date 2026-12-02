@@ -1,0 +1,267 @@
+import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
+import { ATTRIBUTION } from "../coingecko/attribution";
+import { solUsdLookup } from "../coingecko/onchain";
+import { backtestDataset, type Dataset, datasetCoverage, decodeDataset } from "../dataset/dataset";
+import type { Trade } from "../engine/simulate";
+import { type Strategy, strategyProblems } from "../engine/strategy";
+import { int, minutes } from "./format";
+import { Results } from "./Results";
+import { StrategyForm } from "./StrategyForm";
+import { encodeStrategy, ruleLink, strategyFromHash } from "./share";
+import { type DatasetInfo, type DatasetSource, PRESETS } from "./source";
+import { TradeDetail } from "./TradeDetail";
+
+const OBSERVE_MIN = 24 * 60;
+
+/** Keep a preset's name only while it is unchanged; an edited one says so. */
+function named(s: Strategy): Strategy {
+  const base = PRESETS.find((p) => s.name === p.name || s.name === `${p.name} (edited)`);
+  if (!base) return s;
+  const same = JSON.stringify({ ...s, name: base.name }) === JSON.stringify(base);
+  return { ...s, name: same ? base.name : `${base.name} (edited)` };
+}
+
+function Coverage({ d }: { d: Dataset }) {
+  const c = datasetCoverage(d);
+  const day = (iso: string) => iso.slice(0, 16).replace("T", " ");
+  return (
+    <div className="pf-coverage">
+      <span>
+        <b>{int(c.sampled)}</b> coins:{" "}
+        {c.sampled < c.eligible ? `every ${int(d.universe.sample.every)}th of` : "all"}{" "}
+        {int(c.eligible)} Pump launches, {day(d.universe.window.from)} to{" "}
+        {day(d.universe.window.to)} UTC
+      </span>
+      <span>
+        <b>{int(c.withCandles)}</b> with Coingecko candles ({c.withCandlesPct.toFixed(0)}%)
+      </span>
+      <span>
+        <b>{int(c.noCandles)}</b> never traded enough for a candle
+      </span>
+      <span>
+        <b>{int(c.graduated)}</b> reached PumpSwap
+      </span>
+      {c.firstCandleDelayMedianMin !== null && (
+        <span>first candle a median {minutes(c.firstCandleDelayMedianMin)} after launch</span>
+      )}
+      {c.mayhem > 0 && (
+        <span className="faint">{int(c.mayhem)} mayhem-mode launches not tested yet</span>
+      )}
+      {c.excluded + c.failed > 0 && (
+        <span className="warn">
+          {int(c.excluded)} not quoted in SOL, {int(c.failed)} failed to load
+        </span>
+      )}
+    </div>
+  );
+}
+
+export interface ProofAppProps {
+  /** Where datasets come from. Without one, the page only opens dataset files. */
+  source?: DatasetSource;
+  /** The page that arms a rule as live orders. */
+  armBase?: string;
+  /** On crowlab.ai: arm the rule in place instead of following a link. */
+  onArm?: (s: Strategy) => void;
+}
+
+export function ProofApp({ source, armBase = "https://crowlab.ai/proof", onArm }: ProofAppProps) {
+  const [infos, setInfos] = useState<DatasetInfo[] | null>(null);
+  const [datasetId, setDatasetId] = useState<string | null>(null);
+  const [dataset, setDataset] = useState<Dataset | null>(null);
+  const [status, setStatus] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [strategy, setStrategy] = useState<Strategy>(
+    () =>
+      strategyFromHash(globalThis.location?.hash ?? "") ?? structuredClone(PRESETS[1] as Strategy),
+  );
+  const [open, setOpen] = useState<Trade | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  const load = useCallback(
+    async (id: string) => {
+      if (!source) return;
+      setDatasetId(id);
+      setStatus("Loading the dataset…");
+      setError(null);
+      try {
+        setDataset(await source.load(id));
+        setStatus(null);
+      } catch (e) {
+        setError((e as Error).message);
+        setStatus(null);
+      }
+    },
+    [source],
+  );
+
+  useEffect(() => {
+    if (!source) return;
+    source
+      .list()
+      .then((list) => {
+        setInfos(list);
+        if (list[0]) void load(list[0].id);
+      })
+      .catch((e: Error) => setError(`Could not list datasets: ${e.message}`));
+  }, [source, load]);
+
+  useEffect(() => {
+    globalThis.history?.replaceState(null, "", `#rule=${encodeStrategy(strategy)}`);
+  }, [strategy]);
+
+  const openFile = async (file: File) => {
+    setError(null);
+    try {
+      setDataset(decodeDataset(await file.text()));
+      setDatasetId(null);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+
+  const deferred = useDeferredValue(strategy);
+  const problems = strategyProblems(strategy);
+  const result = useMemo(() => {
+    if (!dataset || strategyProblems(deferred).length) return null;
+    return backtestDataset(dataset, deferred, { observeMin: OBSERVE_MIN });
+  }, [dataset, deferred]);
+  const solUsd = useMemo(() => (dataset ? solUsdLookup(dataset.solUsd) : null), [dataset]);
+  const stale = deferred !== strategy;
+
+  const link = ruleLink(armBase, strategy);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  const openCoin = open && dataset?.coins.find((c) => c.mint === open.mint);
+
+  return (
+    <div className="pf-app">
+      <header className="pf-top">
+        <div>
+          <h1>
+            CrowLab <span>Proof</span>
+          </h1>
+          <p>
+            Memecoin backtests lie: they only test the coins that survived. Proof tests your rule on
+            every launch, dead coins included, with exact Pump fills.
+          </p>
+        </div>
+        <a className="pf-attr-top" href={ATTRIBUTION.onchain.href} target="_blank" rel="noreferrer">
+          {ATTRIBUTION.onchain.text}
+        </a>
+      </header>
+
+      <div className="pf-databar">
+        {infos && infos.length > 0 && (
+          <label className="pf-select">
+            <span>Dataset</span>
+            <select value={datasetId ?? ""} onChange={(e) => void load(e.target.value)}>
+              {datasetId === null && <option value="">Opened from a file</option>}
+              {infos.map((i) => (
+                <option key={i.id} value={i.id}>
+                  {i.label} · {int(i.coins)} coins
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <label className="pf-file">
+          Open a dataset file
+          <input
+            type="file"
+            accept=".json,application/json"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void openFile(f);
+            }}
+          />
+        </label>
+        {status && <span className="faint">{status}</span>}
+        {error && <span className="warn">{error}</span>}
+      </div>
+      {dataset && <Coverage d={dataset} />}
+
+      <main className="pf-main">
+        <aside className="pf-side">
+          <StrategyForm
+            strategy={strategy}
+            onChange={(s) => setStrategy(named(s))}
+            problems={problems}
+          />
+          <div className="pf-actions">
+            <button type="button" className="pf-btn" onClick={() => void copy()}>
+              {copied ? "Link copied" : "Copy a link to this test"}
+            </button>
+            {onArm ? (
+              <button
+                type="button"
+                className="pf-btn pf-primary"
+                disabled={problems.length > 0}
+                onClick={() => onArm(strategy)}
+              >
+                Arm this rule
+              </button>
+            ) : (
+              <a className="pf-btn pf-primary" href={link} target="_blank" rel="noreferrer">
+                Arm it on crowlab.ai
+              </a>
+            )}
+          </div>
+          <p className="pf-note">
+            Arming turns the rule into live orders on crowlab.ai, signed by your own wallet. A
+            backtest is not a promise: it shows what the rule would have done.
+          </p>
+        </aside>
+
+        <div className={`pf-out${stale ? " pf-stale" : ""}`}>
+          {result ? (
+            <Results r={result} onOpen={setOpen} />
+          ) : dataset ? null : (
+            <div className="pf-welcome">
+              <h2>Load a dataset to start</h2>
+              <p>
+                A dataset is a sample of Pump launches from CrowLab's onchain index, with each
+                coin's Coingecko candles. Build one with your own key (or none) and open it here:
+              </p>
+              <pre className="mono">
+                pnpm proof dataset --from 2026-11-28T00:00Z --to 2026-11-29T00:00Z --sample 300
+              </pre>
+            </div>
+          )}
+        </div>
+      </main>
+
+      {open && openCoin && solUsd && result && (
+        <TradeDetail
+          trade={open}
+          coin={openCoin}
+          result={result.coins.find((c) => c.mint === open.mint)}
+          solUsd={solUsd}
+          observeMin={OBSERVE_MIN}
+          onClose={() => setOpen(null)}
+        />
+      )}
+
+      <footer className="pf-foot">
+        <a href={ATTRIBUTION.onchain.href} target="_blank" rel="noreferrer">
+          {ATTRIBUTION.onchain.text}
+        </a>
+        <span>
+          Coin list: CrowLab's index of Pump launches on Solana. Not affiliated with or endorsed by
+          Coingecko or Pump.
+        </span>
+        <a href="https://github.com/0smanturgut/crowlab-proof" target="_blank" rel="noreferrer">
+          Source (MIT)
+        </a>
+      </footer>
+    </div>
+  );
+}

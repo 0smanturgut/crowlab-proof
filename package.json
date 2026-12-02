@@ -12,15 +12,33 @@
   "exports": {
     ".": "./src/index.ts",
     "./engine": "./src/engine/index.ts",
-    "./coingecko": "./src/coingecko/index.ts"
+    "./coingecko": "./src/coingecko/index.ts",
+    "./dataset": "./src/dataset/index.ts",
+    "./ui": "./src/ui/index.ts",
+    "./ui/proof.css": "./src/ui/proof.css"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "proof": "tsx src/cli/main.ts",
+    "dataset": "tsx src/cli/main.ts dataset",
+    "backtest": "tsx src/cli/main.ts backtest",
+    "app": "vite",
+    "app:build": "vite build"
+  },
+  "dependencies": {
+    "lightweight-charts": "5.2.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
     "@types/node": "24.19.2",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.2.1",
+    "tsx": "4.23.15",
     "typescript": "5.9.3",
+    "vite": "8.3.6",
     "vitest": "5.1.0"
   }
 }
