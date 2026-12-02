@@ -175,7 +175,7 @@ export function BoardView({
         <p className="pf-gap">
           No rule is committed yet.{" "}
           {commitHere
-            ? "Commit yours from the panel on the left: the board starts testing it the next UTC day."
+            ? "Commit yours under the rule settings: the board starts testing it the next UTC day."
             : "Commit one on crowlab.ai/proof: the board starts testing it the next UTC day."}
         </p>
       ) : (
