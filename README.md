@@ -62,7 +62,8 @@ pnpm proof dataset --from 2026-11-28T00:00Z --to 2026-11-29T00:00Z --sample 300
 ```
 
 - Each coin takes two or three Coingecko calls. With a paid key (`COINGECKO_API_PLAN=pro`, 500 calls a minute), 300 coins take about two minutes; a demo key allows 30 calls a minute.
-- Without a key, the keyless onchain API is used: expect around 20 minutes for 100 coins.
+- Without a key, the keyless onchain API is used. It allowed 5 to 10 calls a minute in our tests, so expect 30 to 60 minutes for 100 coins.
+- Most Pump coins die within hours, so only a large sample has enough survivors to compare "every coin" with "survivors only": use 1,000 coins or more.
 - Responses are cached in `.cache/` and datasets saved in `data/`. Both are git-ignored, because Coingecko's data is not ours to publish.
 - If some coins fail to load, `--resume data/<file>.json` keeps the rest and retries those.
 
