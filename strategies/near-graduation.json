@@ -1,0 +1,13 @@
+{
+  "name": "Near graduation, trailing exit",
+  "entry": {
+    "maxAgeMin": 720,
+    "venue": "curve",
+    "minProgressPct": 70,
+    "maxProgressPct": 95,
+    "minVolumeUsd": 8000,
+    "volumeWindowMin": 5
+  },
+  "exit": { "stopLossPct": 30, "trailingStopPct": 25, "maxHoldMin": 720 },
+  "size": { "mode": "maxImpact", "impactPct": 1, "maxSol": 2 }
+}

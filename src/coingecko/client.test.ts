@@ -66,6 +66,28 @@ describe("Coingecko client", () => {
     expect(f.requests).toHaveLength(2);
   });
 
+  it("slows down after a 429 and speeds back up after successes", async () => {
+    const f = fakeFetch([json({}, 429), json({ a: 1 }), json({ b: 1 }), json({ c: 1 })]);
+    let clock = 0;
+    const waits: number[] = [];
+    const cg = createCoingecko({
+      plan: "public",
+      fetch: f.fn,
+      callsPerMinute: 60,
+      now: () => clock,
+      sleep: async (ms) => {
+        waits.push(ms);
+        clock += ms;
+      },
+    });
+    await cg.get("/onchain/x");
+    await cg.get("/onchain/y");
+    await cg.get("/onchain/z");
+    // 10 s backoff, then spacing of 1.5 s, narrowing by 5% per success, never below 1 s.
+    expect(waits[0]).toBe(10_000);
+    expect(waits.slice(1)).toEqual([1500, 1425]);
+  });
+
   it("does not retry a 4xx other than 429", async () => {
     const f = fakeFetch([json({}, 404)]);
     const cg = createCoingecko({ apiKey: KEY, fetch: f.fn, sleep: noSleep });

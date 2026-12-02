@@ -1,0 +1,6 @@
+{
+  "name": "Buy every launch (baseline)",
+  "entry": { "maxAgeMin": 5 },
+  "exit": { "takeProfitPct": 100, "stopLossPct": 50, "maxHoldMin": 60 },
+  "size": { "mode": "fixed", "sol": 0.1 }
+}

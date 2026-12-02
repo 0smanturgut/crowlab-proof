@@ -5,3 +5,6 @@ coverage/
 .env.*
 !.env.example
 .DS_Store
+# Coingecko data: built locally with your own key, never committed (Coingecko API terms).
+data/
+.cache/

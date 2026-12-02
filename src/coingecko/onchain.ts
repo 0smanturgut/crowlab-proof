@@ -131,12 +131,15 @@ interface MarketChartResponse {
 /** A well-known Raydium SOL/USDC pool, for the keyless plan's SOL price history. */
 const SOL_USDC_POOL = "58oQChx4yWmvKdwLLZzBi4ChoCc2fqCUWBkwMihLYQo2";
 
+/** SOL/USD at a time, as [unix seconds, price], ascending. */
+export type PricePoint = [number, number];
+
 /**
- * SOL/USD over a period as a lookup (last known price at or before t). With a key: Coingecko's
- * coin market chart. Keyless: hourly candles of a SOL/USDC pool.
+ * SOL/USD points over a period. With a key: Coingecko's coin market chart (hourly for ranges over
+ * a day). Keyless: hourly closes of a SOL/USDC pool.
  */
-export async function solUsdHistory(cg: Coingecko, from: number, to: number) {
-  let points: [number, number][];
+export async function solUsdPoints(cg: Coingecko, from: number, to: number): Promise<PricePoint[]> {
+  let points: PricePoint[];
   if (cg.plan === "public") {
     const candles = await poolOhlcv(cg, SOL_USDC_POOL, {
       timeframe: "hour",
@@ -154,16 +157,26 @@ export async function solUsdHistory(cg: Coingecko, from: number, to: number) {
     points = res.prices.map(([ms, p]) => [ms / 1000, p]);
   }
   if (points.length === 0) throw new Error("No SOL price history for that period.");
-  points.sort((a, b) => a[0] - b[0]);
+  return points.sort((a, b) => a[0] - b[0]);
+}
+
+/** A lookup over ascending points: the last price at or before t (the first one before that). */
+export function solUsdLookup(points: PricePoint[]) {
+  if (points.length === 0) throw new Error("No SOL price history.");
   return (t: number) => {
     let lo = 0;
     let hi = points.length - 1;
-    if (t <= (points[0] as [number, number])[0]) return (points[0] as [number, number])[1];
+    if (t <= (points[0] as PricePoint)[0]) return (points[0] as PricePoint)[1];
     while (lo < hi) {
       const mid = (lo + hi + 1) >> 1;
-      if ((points[mid] as [number, number])[0] <= t) lo = mid;
+      if ((points[mid] as PricePoint)[0] <= t) lo = mid;
       else hi = mid - 1;
     }
-    return (points[lo] as [number, number])[1];
+    return (points[lo] as PricePoint)[1];
   };
+}
+
+/** SOL/USD over a period as a lookup. */
+export async function solUsdHistory(cg: Coingecko, from: number, to: number) {
+  return solUsdLookup(await solUsdPoints(cg, from, to));
 }

@@ -1,0 +1,16 @@
+{
+  "name": "Early curve momentum",
+  "entry": {
+    "maxAgeMin": 30,
+    "venue": "curve",
+    "minMarketCapUsd": 6000,
+    "maxMarketCapUsd": 30000,
+    "minVolumeUsd": 3000,
+    "volumeWindowMin": 5,
+    "minChangePct": 20,
+    "changeWindowMin": 5,
+    "maxDeployerPriorLaunches": 3
+  },
+  "exit": { "stopLossPct": 35, "takeProfitPct": 100, "maxHoldMin": 240 },
+  "size": { "mode": "fixed", "sol": 0.5 }
+}

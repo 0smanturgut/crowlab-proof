@@ -91,7 +91,10 @@ export function createCoingecko(config: CoingeckoConfig = {}): Coingecko {
   const doFetch = config.fetch ?? fetch;
   const sleep = config.sleep ?? ((ms: number) => new Promise((r) => setTimeout(r, ms)));
   const now = config.now ?? Date.now;
-  const spacingMs = 60_000 / (config.callsPerMinute ?? DEFAULT_RPM[plan]);
+  // Calls are spaced evenly. A 429 widens the spacing and each success narrows it back, so a
+  // plan whose real limit is lower than its documented one settles at the rate it allows.
+  const baseSpacingMs = 60_000 / (config.callsPerMinute ?? DEFAULT_RPM[plan]);
+  let spacingMs = baseSpacingMs;
   const maxRetries = config.maxRetries ?? (plan === "public" ? 5 : 4);
   const timeoutMs = config.timeoutMs ?? 20_000;
   const log: CallRecord[] = [];
@@ -138,6 +141,7 @@ export function createCoingecko(config: CoingeckoConfig = {}): Coingecko {
         if (res.ok) {
           const text = await res.text();
           log.push({ endpoint, plan, at: now(), status, cached: false });
+          spacingMs = Math.max(baseSpacingMs, spacingMs * 0.95);
           if (config.cache && ttlS > 0) await config.cache.put(cacheKey, text, ttlS);
           return JSON.parse(text) as T;
         }
@@ -160,8 +164,11 @@ export function createCoingecko(config: CoingeckoConfig = {}): Coingecko {
         );
       }
       // The keyless API counts per minute and sends no Retry-After, so it gets longer waits.
+      if (status === 429) spacingMs = Math.min(60_000, spacingMs * 1.5);
       const backoffMs = (plan === "public" ? 10_000 : 1000) * 2 ** attempt;
-      await sleep(retryAfterS ? retryAfterS * 1000 : Math.min(60_000, backoffMs));
+      const waitMs = retryAfterS ? retryAfterS * 1000 : Math.min(60_000, backoffMs);
+      nextSlot = Math.max(nextSlot, now() + waitMs); // other calls in flight wait too
+      await sleep(waitMs);
     }
   }
 
