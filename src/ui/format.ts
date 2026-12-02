@@ -11,6 +11,13 @@ export const sol = (v: number, digits = 3) => signed(`${Math.abs(v).toFixed(digi
 export const plainSol = (v: number, digits = 3) => `${v.toFixed(digits)} SOL`;
 export const int = (v: number) => v.toLocaleString("en-US");
 
+/** 1st, 2nd, 3rd, 11th, 464th */
+export function ordinal(n: number): string {
+  const tail =
+    n % 100 >= 11 && n % 100 <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" }[n % 10] ?? "th");
+  return `${int(n)}${tail}`;
+}
+
 /** $6.2k, $1.4M */
 export function usd(v: number): string {
   const a = Math.abs(v);

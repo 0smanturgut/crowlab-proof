@@ -35,7 +35,9 @@ function Headline({ r }: { r: DatasetBacktest }) {
           {surv.trades ? pct(surv.avgReturnPct) : "no trades"}
         </strong>
         <span>
-          average trade, {int(surv.trades)} trade{surv.trades === 1 ? "" : "s"} in coins still alive
+          {surv.trades
+            ? `average trade, ${int(surv.trades)} trade${surv.trades === 1 ? "" : "s"} in coins still alive`
+            : "none of the coins it bought was still alive a day later"}
         </span>
       </div>
       <div className="pf-vs" aria-hidden>

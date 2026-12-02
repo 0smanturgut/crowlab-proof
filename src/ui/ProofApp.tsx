@@ -4,7 +4,7 @@ import { solUsdLookup } from "../coingecko/onchain";
 import { backtestDataset, type Dataset, datasetCoverage, decodeDataset } from "../dataset/dataset";
 import type { Trade } from "../engine/simulate";
 import { type Strategy, strategyProblems } from "../engine/strategy";
-import { int, minutes } from "./format";
+import { int, minutes, ordinal } from "./format";
 import { Results } from "./Results";
 import { StrategyForm } from "./StrategyForm";
 import { encodeStrategy, ruleLink, strategyFromHash } from "./share";
@@ -28,7 +28,7 @@ function Coverage({ d }: { d: Dataset }) {
     <div className="pf-coverage">
       <span>
         <b>{int(c.sampled)}</b> coins:{" "}
-        {c.sampled < c.eligible ? `every ${int(d.universe.sample.every)}th of` : "all"}{" "}
+        {c.sampled < c.eligible ? `every ${ordinal(d.universe.sample.every)} of` : "all"}{" "}
         {int(c.eligible)} Pump launches, {day(d.universe.window.from)} to{" "}
         {day(d.universe.window.to)} UTC
       </span>

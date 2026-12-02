@@ -93,7 +93,11 @@ export function CoinChart({
           position: "aboveBar",
           color: trade.pnlSol >= 0 ? up : down,
           shape: "arrowDown",
-          text: "Sell",
+          // No trades after this candle: the sell happened later, at this candle's last price.
+          text:
+            trade.exitAt > trade.exitCandle.t + 60
+              ? `Sell at ${new Date(trade.exitAt * 1000).toISOString().slice(11, 16)} (last price)`
+              : "Sell",
         });
       createSeriesMarkers(series, markers);
     }

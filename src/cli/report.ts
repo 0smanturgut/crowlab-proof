@@ -1,5 +1,6 @@
 import type { Coverage, Dataset, DatasetBacktest } from "../dataset/dataset";
 import type { Summary } from "../engine/backtest";
+import { ordinal } from "../ui/format";
 
 /** Plain-text reports for the command line. Pure, so they can be tested. */
 
@@ -10,17 +11,11 @@ const sol = (v: number, signed = true) =>
 const int = (v: number) => v.toLocaleString("en-US");
 const date = (iso: string) => iso.replace("T", " ").slice(0, 16);
 
-const ORDINAL = (n: number) => {
-  const tail =
-    n % 100 >= 11 && n % 100 <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" }[n % 10] ?? "th");
-  return `${int(n)}${tail}`;
-};
-
 export function formatCoverage(d: Dataset, c: Coverage): string[] {
   const u = d.universe;
   const which =
     u.sample.every > 1
-      ? `every ${ORDINAL(u.sample.every)} of the ${int(c.eligible)}`
+      ? `every ${ordinal(u.sample.every)} of the ${int(c.eligible)}`
       : `all ${int(c.eligible)}`;
   const delay =
     c.firstCandleDelayMedianMin === null
