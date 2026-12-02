@@ -8,7 +8,7 @@ import { int, minutes, ordinal } from "./format";
 import { Results } from "./Results";
 import { StrategyForm } from "./StrategyForm";
 import { encodeStrategy, ruleLink, strategyFromHash } from "./share";
-import { type DatasetInfo, type DatasetSource, PRESETS } from "./source";
+import { type BuildStatus, type DatasetInfo, type DatasetSource, PRESETS } from "./source";
 import { TradeDetail } from "./TradeDetail";
 
 const OBSERVE_MIN = 24 * 60;
@@ -59,13 +59,23 @@ function Coverage({ d }: { d: Dataset }) {
 export interface ProofAppProps {
   /** Where datasets come from. Without one, the page only opens dataset files. */
   source?: DatasetSource;
-  /** The page that arms a rule as live orders. */
-  armBase?: string;
-  /** On crowlab.ai: arm the rule in place instead of following a link. */
+  /** The test on crowlab.ai, for links. Null on crowlab.ai itself: links point at this page. */
+  crowlabUrl?: string | null;
+  /** On crowlab.ai, once arming exists: turn the rule into live orders. */
   onArm?: (s: Strategy) => void;
 }
 
-export function ProofApp({ source, armBase = "https://crowlab.ai/proof", onArm }: ProofAppProps) {
+const BUILD_DAY = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  timeZone: "UTC",
+});
+
+export function ProofApp({
+  source,
+  crowlabUrl = "https://crowlab.ai/proof",
+  onArm,
+}: ProofAppProps) {
   const [infos, setInfos] = useState<DatasetInfo[] | null>(null);
   const [datasetId, setDatasetId] = useState<string | null>(null);
   const [dataset, setDataset] = useState<Dataset | null>(null);
@@ -77,6 +87,7 @@ export function ProofApp({ source, armBase = "https://crowlab.ai/proof", onArm }
   );
   const [open, setOpen] = useState<Trade | null>(null);
   const [copied, setCopied] = useState(false);
+  const [build, setBuild] = useState<BuildStatus["building"]>(null);
 
   const load = useCallback(
     async (id: string) => {
@@ -104,6 +115,10 @@ export function ProofApp({ source, armBase = "https://crowlab.ai/proof", onArm }
         if (list[0]) void load(list[0].id);
       })
       .catch((e: Error) => setError(`Could not list datasets: ${e.message}`));
+    source
+      .status?.()
+      .then((s) => setBuild(s.building))
+      .catch(() => setBuild(null));
   }, [source, load]);
 
   useEffect(() => {
@@ -129,7 +144,8 @@ export function ProofApp({ source, armBase = "https://crowlab.ai/proof", onArm }
   const solUsd = useMemo(() => (dataset ? solUsdLookup(dataset.solUsd) : null), [dataset]);
   const stale = deferred !== strategy;
 
-  const link = ruleLink(armBase, strategy);
+  const here = globalThis.location ? `${location.origin}${location.pathname}` : "";
+  const link = ruleLink(crowlabUrl ?? here, strategy);
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(link);
@@ -184,6 +200,12 @@ export function ProofApp({ source, armBase = "https://crowlab.ai/proof", onArm }
             }}
           />
         </label>
+        {build && (
+          <span className="faint">
+            Building the launches of {BUILD_DAY.format(new Date(`${build.day}T00:00:00Z`))}:{" "}
+            {int(build.loaded)} of {int(build.coins)} coins loaded
+          </span>
+        )}
         {status && <span className="faint">{status}</span>}
         {error && <span className="warn">{error}</span>}
       </div>
@@ -209,22 +231,33 @@ export function ProofApp({ source, armBase = "https://crowlab.ai/proof", onArm }
               >
                 Arm this rule
               </button>
-            ) : (
+            ) : crowlabUrl ? (
               <a className="pf-btn pf-primary" href={link} target="_blank" rel="noreferrer">
-                Arm it on crowlab.ai
+                Open on crowlab.ai
               </a>
-            )}
+            ) : null}
           </div>
           <p className="pf-note">
-            Arming turns the rule into live orders on crowlab.ai, signed by your own wallet. A
-            backtest is not a promise: it shows what the rule would have done.
+            {onArm
+              ? "Arming turns the rule into live orders, signed by your own wallet."
+              : "Coming next on crowlab.ai: arm a tested rule as live stop-loss, take-profit and trailing orders, signed by your own wallet."}{" "}
+            A backtest is not a promise: it shows what the rule would have done.
           </p>
         </aside>
 
         <div className={`pf-out${stale ? " pf-stale" : ""}`}>
           {result ? (
             <Results r={result} onOpen={setOpen} />
-          ) : dataset ? null : (
+          ) : dataset ? null : build && infos?.length === 0 ? (
+            <div className="pf-welcome">
+              <h2>The first dataset is being built</h2>
+              <p>
+                {int(build.loaded)} of {int(build.coins)} coins launched on{" "}
+                {BUILD_DAY.format(new Date(`${build.day}T00:00:00Z`))} have their Coingecko candles
+                so far. It appears here as soon as every coin is in, dead ones included.
+              </p>
+            </div>
+          ) : (
             <div className="pf-welcome">
               <h2>Load a dataset to start</h2>
               <p>
