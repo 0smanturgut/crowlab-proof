@@ -45,6 +45,42 @@ export function httpSource(
   };
 }
 
+/**
+ * Several sources in one picker. Each dataset id is prefixed with its source's name, and the
+ * label gets the source's suffix. A source that cannot be reached is left out of the list.
+ */
+export function mergedSource(
+  parts: { name: string; suffix?: string; source: DatasetSource }[],
+): DatasetSource {
+  const byName = new Map(parts.map((p) => [p.name, p.source]));
+  const withStatus = parts.find((p) => p.source.status)?.source;
+  return {
+    list: async () => {
+      const lists = await Promise.allSettled(parts.map((p) => p.source.list()));
+      const ok = lists.filter((l) => l.status === "fulfilled");
+      if (ok.length === 0 && lists[0]?.status === "rejected") throw lists[0].reason;
+      return lists.flatMap((l, i) =>
+        l.status === "fulfilled"
+          ? l.value.map((d) => ({
+              ...d,
+              id: `${parts[i]?.name}:${d.id}`,
+              label: `${d.label}${parts[i]?.suffix ?? ""}`,
+            }))
+          : [],
+      );
+    },
+    load: async (id) => {
+      const cut = id.indexOf(":");
+      const source = byName.get(id.slice(0, cut));
+      if (cut < 0 || !source) throw new Error(`No such dataset: ${id}.`);
+      return source.load(id.slice(cut + 1));
+    },
+    ...(withStatus?.status
+      ? { status: () => (withStatus.status as () => Promise<BuildStatus>)() }
+      : {}),
+  };
+}
+
 export const PRESETS: Strategy[] = [
   buyEveryLaunch as Strategy,
   earlyMomentum as Strategy,

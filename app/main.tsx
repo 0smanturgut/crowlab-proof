@@ -1,11 +1,20 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { httpSource, ProofApp } from "../src/ui/index";
+import { httpSource, mergedSource, ProofApp } from "../src/ui/index";
 import "./tokens.css";
 import "../src/ui/proof.css";
 
-// The dev server (vite.config.ts) lists the datasets in data/ at /api/datasets.
-const source = httpSource("/api/datasets");
+// Your own datasets in data/ (served by vite.config.ts at /api/datasets), plus the daily
+// datasets on crowlab.ai, so the app has data to test on from the first run.
+const CROWLAB = "https://crowlab.ai/api/v1/proof";
+const source = mergedSource([
+  { name: "local", suffix: " · data/ folder", source: httpSource("/api/datasets") },
+  {
+    name: "crowlab",
+    suffix: " · crowlab.ai",
+    source: httpSource(`${CROWLAB}/datasets`, { statusUrl: `${CROWLAB}/status` }),
+  },
+]);
 
 createRoot(document.getElementById("root") as HTMLElement).render(
   <StrictMode>

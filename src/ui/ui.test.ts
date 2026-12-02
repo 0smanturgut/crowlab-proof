@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Strategy } from "../engine/strategy";
 import { pct, sol, tinyPrice, usd } from "./format";
 import { decodeStrategy, encodeStrategy, ruleLink, strategyFromHash } from "./share";
-import { PRESETS } from "./source";
+import { type DatasetSource, mergedSource, PRESETS } from "./source";
 
 const rule: Strategy = {
   name: "Ünïcode rule ✓",
@@ -48,5 +48,41 @@ describe("formats", () => {
     expect(tinyPrice(0.5)).toBe("0.5000");
     expect(usd(6234)).toBe("$6.2k");
     expect(usd(1_450_000)).toBe("$1.45M");
+  });
+
+  it("merges dataset sources and skips one that cannot be reached", async () => {
+    const info = (id: string) => ({
+      id,
+      label: id,
+      coins: 1,
+      window: { from: "a", to: "b" },
+      builtAt: "c",
+    });
+    const loaded: string[] = [];
+    const ok: DatasetSource = {
+      list: async () => [info("x.json")],
+      load: async (id) => {
+        loaded.push(id);
+        return {} as never;
+      },
+    };
+    const down: DatasetSource = {
+      list: async () => {
+        throw new Error("offline");
+      },
+      load: async () => {
+        throw new Error("offline");
+      },
+      status: async () => ({ building: null }),
+    };
+    const merged = mergedSource([
+      { name: "local", suffix: " · data/", source: ok },
+      { name: "crowlab", source: down },
+    ]);
+    expect(await merged.list()).toEqual([{ ...info("local:x.json"), label: "x.json · data/" }]);
+    await merged.load("local:x.json");
+    expect(loaded).toEqual(["x.json"]);
+    await expect(merged.load("other:x.json")).rejects.toThrow("No such dataset");
+    expect(await merged.status?.()).toEqual({ building: null });
   });
 });
