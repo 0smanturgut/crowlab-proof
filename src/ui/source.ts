@@ -14,6 +14,26 @@ export interface DatasetInfo {
   builtAt: string;
 }
 
+/** A rule committed on Solana, as the board lists it (ADR-0083). */
+export interface CommittedRuleInfo {
+  signature: string;
+  hash: string;
+  name: string;
+  rule: Strategy;
+  signer: string;
+  cluster: string;
+  slot: number | null;
+  /** Block time of the commitment, unix seconds. */
+  committedAt: number | null;
+  /** Set on a fresh commitment: "pending" until Solana confirms it. */
+  status?: "pending" | "confirmed" | "failed";
+}
+
+export interface Board {
+  cluster: string;
+  rules: CommittedRuleInfo[];
+}
+
 /** A dataset the server is still building. */
 export interface BuildStatus {
   building: { day: string; coins: number; loaded: number } | null;
@@ -27,15 +47,18 @@ export interface DatasetSource {
   status?(): Promise<BuildStatus>;
   /** The latest fill check, or null when there is none. */
   fillCheck?(): Promise<FillCheckReport | null>;
+  /** Rules committed on Solana. */
+  board?(): Promise<Board>;
 }
 
 /**
  * GET `${base}` lists datasets; GET `${base}/${id}` returns one; `statusUrl` reports a build;
- * `fillCheckUrl` returns the latest fill check (404 when there is none).
+ * `fillCheckUrl` returns the latest fill check (404 when there is none); `boardUrl` lists the
+ * rules committed on Solana.
  */
 export function httpSource(
   base: string,
-  o: { statusUrl?: string; fillCheckUrl?: string; fetch?: typeof fetch } = {},
+  o: { statusUrl?: string; fillCheckUrl?: string; boardUrl?: string; fetch?: typeof fetch } = {},
 ): DatasetSource {
   const f = o.fetch ?? ((input: RequestInfo | URL, init?: RequestInit) => fetch(input, init));
   const get = async (url: string) => {
@@ -45,6 +68,7 @@ export function httpSource(
   };
   const statusUrl = o.statusUrl;
   const fillCheckUrl = o.fillCheckUrl;
+  const boardUrl = o.boardUrl;
   return {
     list: async () => JSON.parse(await get(base)) as DatasetInfo[],
     load: async (id) => decodeDataset(await get(`${base}/${encodeURIComponent(id)}`)),
@@ -59,6 +83,7 @@ export function httpSource(
           },
         }
       : {}),
+    ...(boardUrl ? { board: async () => JSON.parse(await get(boardUrl)) as Board } : {}),
   };
 }
 
@@ -71,6 +96,7 @@ export function mergedSource(
 ): DatasetSource {
   const byName = new Map(parts.map((p) => [p.name, p.source]));
   const withStatus = parts.find((p) => p.source.status)?.source;
+  const withBoard = parts.find((p) => p.source.board)?.source;
   return {
     list: async () => {
       const lists = await Promise.allSettled(parts.map((p) => p.source.list()));
@@ -102,6 +128,7 @@ export function mergedSource(
     ...(withStatus?.status
       ? { status: () => (withStatus.status as () => Promise<BuildStatus>)() }
       : {}),
+    ...(withBoard?.board ? { board: () => (withBoard.board as () => Promise<Board>)() } : {}),
   };
 }
 

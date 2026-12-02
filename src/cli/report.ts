@@ -137,7 +137,9 @@ export function formatFillCheck(r: FillCheckReport, o: { trades?: number } = {})
     `  All ${int(standard)}, dust included: buys at most ${small(s.output.maxAbsTokens)} tokens off, sells ${units(s.output.maxAbsLamports)} lamports, fees ${units(s.fee.maxAbsLamports)} lamports`,
     `  Curve reserves      rebuilt from the price alone, worst error ${small(s.reserves.maxAbsPct)}%`,
     ...(s.mayhem
-      ? [`  ${int(s.mayhem)} mayhem-mode trades are listed but not scored: their curve's reserves move between trades.`]
+      ? [
+          `  ${int(s.mayhem)} mayhem-mode trades are listed but not scored: their curve's reserves move between trades.`,
+        ]
       : []),
     "",
     `Coingecko vs chain: ${int(s.coingecko.matching)} of ${int(s.coingecko.checked)} trades have the same amounts to the unit.`,

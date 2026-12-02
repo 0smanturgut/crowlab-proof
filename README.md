@@ -10,7 +10,7 @@ _"Buy every launch" on 29 Nov 2026. A survivors-only test sees no trades at all.
 
 ## Try it in a minute
 
-- **On the web:** open [crowlab.ai/proof](https://crowlab.ai/proof), pick an example rule, and compare "every coin" with "survivors only". Open "Show the data" on any trade to see the candles and fills behind it. Scroll to "Are the numbers right?" for the fill check.
+- **On the web:** open [crowlab.ai/proof](https://crowlab.ai/proof), pick an example rule, and compare "every coin" with "survivors only". Open "Show the data" on any trade to see the candles and fills behind it. Scroll down to "Committed on Solana" for rules whose authors signed them on chain before their results existed, and to "Are the numbers right?" for the fill check.
 - **On your machine:** `pnpm install && pnpm app`. The app lists the daily datasets published on crowlab.ai, so it works without a key and without building anything.
 
 ## The problem
@@ -33,6 +33,8 @@ Most memecoins on Solana die within hours. Take a rule like "buy when the market
    - A dead coin is valued at what selling it would really return.
 4. **Shows the bias.** The same trades are summarised twice: on every coin, and on the survivors only. The difference is the part of the "edge" that was never there.
 5. **Shows coverage and the margin of error.** Coins without candles are counted and shown, never dropped quietly. The fill check measures how far minute candles can sit from the real price, so results come with their margin.
+
+6. **Commits rules on Solana before their results exist.** A backtest can be tuned until it looks good, so a backtest alone proves little. On crowlab.ai, anyone can commit a rule: their wallet signs a memo holding the rule's SHA-256 fingerprint. From then on, the "Committed on Solana" board tests the rule only on the UTC days that began after the commitment, on every launch, dead coins included, and shows it next to the backtest the author could see. Each commitment is public and can be checked by anyone (see `pnpm proof verify` below). The first commitment of a rule counts; copies are refused.
 
 **What is left out, and why.** About half of Pump's launches use mayhem mode. They are counted and shown, but not tested. On a standard curve, the product of the virtual reserves stays fixed from trade to trade (32.19 billion, up to rounding). On a mayhem curve, we read the first trades from chain and the product moved between them: 32 billion, then 45, 41 and 29. So a mayhem coin's reserves cannot be rebuilt from its price, and a fill priced from the candle would be a guess. Proof leaves those coins out rather than guess.
 
@@ -84,6 +86,7 @@ The live page shows the latest check, and every trade in it links to its transac
 - **Onchain launch index.** Every coin in the test comes from Pump's onchain `create` events, read by CrowLab's indexer. No market-data provider decides which coins count.
 - **The program as ground truth.** The fill check reads trades with `getTransaction` and decodes Pump's `TradeEvent` from the transaction's inner instructions. The layout comes from Pump's IDL, and no SDK is needed (`src/check/solana.ts`). The event's amounts, fees and reserves are what the engine is scored against.
 - **Onchain program state.** The curve constants and fee tiers come from Pump's `Global` account and fee config accounts on mainnet.
+- **Signed commitments.** A rule is committed with a transaction that the author's wallet signs and pays for (about 0.0000065 SOL). Its only instruction besides the compute budget is an SPL Memo, `crowlab-proof:1:<SHA-256 of the rule's canonical JSON>`, with the wallet as signer. The block time is the commitment's time. CrowLab holds no key: the server builds the unsigned transaction, checks the signed one holds nothing but that memo, and sends it (`src/board/commit.ts`).
 - **Next:** on crowlab.ai a tested rule becomes live stop-loss, take-profit and trailing orders, signed by the user's own wallet.
 
 ## Run it
@@ -140,6 +143,15 @@ pnpm proof fillcheck --pools 12 --per-pool 10
 
 Keyless, the run above took about 12 minutes, mostly waiting on Coingecko's rate limit. The report and its file (`data/fillcheck_<time>.json`) list every trade with its signature, so each one can be checked on any Solana explorer.
 
+### 5. Commit a rule, and check a commitment
+
+```bash
+pnpm proof commit --strategy early-momentum
+pnpm proof verify --sig <signature>
+```
+
+`commit` prints the rule's canonical JSON, its fingerprint and the memo that commits it. The easiest way to commit is the "Commit on Solana" button on crowlab.ai/proof, but a memo sent with any wallet or tool counts: post its signature and the rule to `https://crowlab.ai/api/v1/proof/rules`. `verify` reads the transaction from Solana, recomputes the rule's fingerprint and checks they match, so nobody has to trust CrowLab's board.
+
 ## Built during the hackathon
 
 CrowLab Proof was built for this hackathon. Work on it started on 2 Dec 2026, inside the build window, and this repository's history starts there.
@@ -153,11 +165,13 @@ Built from 1 Dec onwards, all of it new:
   - the Coingecko client,
   - the dataset format and builder,
   - the fill check,
-  - the command line and the web app.
+  - the command line and the web app,
+  - rule commitments and the forward test behind the board (`src/board/`).
 - **On crowlab.ai:**
   - the [/proof](https://crowlab.ai/proof) page,
   - the daily dataset builder,
-  - the public endpoints `/api/v1/proof/launches`, `/datasets`, `/status` and `/fillcheck`.
+  - the public endpoints `/api/v1/proof/launches`, `/datasets`, `/status` and `/fillcheck`,
+  - the "Committed on Solana" board, with `/api/v1/proof/rules` (list, prepare, submit, register by signature) and its own table.
 
 Used as it was before 1 Dec, and only read by Proof: CrowLab's indexer of Pump launch events, which supplies the coin list, and the site that hosts the page. The app's own trading code prices live orders from onchain accounts; Proof's engine is a separate implementation that prices trades from candles, and the two share no code.
 

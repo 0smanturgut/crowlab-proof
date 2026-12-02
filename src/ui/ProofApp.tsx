@@ -5,12 +5,20 @@ import { solUsdLookup } from "../coingecko/onchain";
 import { backtestDataset, type Dataset, datasetCoverage, decodeDataset } from "../dataset/dataset";
 import type { Trade } from "../engine/simulate";
 import { type Strategy, strategyProblems } from "../engine/strategy";
+import { BoardView } from "./Board";
 import { FillCheck } from "./FillCheck";
-import { int, minutes, ordinal } from "./format";
+import { int, minutes, ordinal, utc } from "./format";
 import { Results } from "./Results";
 import { StrategyForm } from "./StrategyForm";
 import { encodeStrategy, ruleLink, strategyFromHash } from "./share";
-import { type BuildStatus, type DatasetInfo, type DatasetSource, PRESETS } from "./source";
+import {
+  type Board,
+  type BuildStatus,
+  type CommittedRuleInfo,
+  type DatasetInfo,
+  type DatasetSource,
+  PRESETS,
+} from "./source";
 import { TradeDetail } from "./TradeDetail";
 
 const OBSERVE_MIN = 24 * 60;
@@ -47,7 +55,10 @@ function Coverage({ d }: { d: Dataset }) {
         <span>first candle a median {minutes(c.firstCandleDelayMedianMin)} after launch</span>
       )}
       {c.mayhem > 0 && (
-        <span className="faint" title="On chain, a mayhem-mode curve's reserves move between trades, so a fill cannot be priced from the candle alone.">
+        <span
+          className="faint"
+          title="On chain, a mayhem-mode curve's reserves move between trades, so a fill cannot be priced from the candle alone."
+        >
           {int(c.mayhem)} mayhem-mode launches left out: their curve's reserves move between trades
         </span>
       )}
@@ -67,6 +78,11 @@ export interface ProofAppProps {
   crowlabUrl?: string | null;
   /** On crowlab.ai, once arming exists: turn the rule into live orders. */
   onArm?: (s: Strategy) => void;
+  /**
+   * On crowlab.ai: sign the rule's fingerprint on Solana with the visitor's wallet (ADR-0083).
+   * Resolves with the committed rule, or rejects with a message for the visitor.
+   */
+  onCommit?: (s: Strategy) => Promise<CommittedRuleInfo>;
 }
 
 const BUILD_DAY = new Intl.DateTimeFormat("en-GB", {
@@ -79,6 +95,7 @@ export function ProofApp({
   source,
   crowlabUrl = "https://crowlab.ai/proof",
   onArm,
+  onCommit,
 }: ProofAppProps) {
   const [infos, setInfos] = useState<DatasetInfo[] | null>(null);
   const [datasetId, setDatasetId] = useState<string | null>(null);
@@ -93,6 +110,14 @@ export function ProofApp({
   const [copied, setCopied] = useState(false);
   const [build, setBuild] = useState<BuildStatus["building"]>(null);
   const [check, setCheck] = useState<FillCheckReport | null>(null);
+  const [board, setBoard] = useState<Board | null>(null);
+  const [commitName, setCommitName] = useState("");
+  const [commit, setCommit] = useState<
+    | { phase: "idle" }
+    | { phase: "working" }
+    | { phase: "done"; rule: CommittedRuleInfo }
+    | { phase: "error"; message: string }
+  >({ phase: "idle" });
 
   const load = useCallback(
     async (id: string) => {
@@ -128,7 +153,39 @@ export function ProofApp({
       .fillCheck?.()
       .then(setCheck)
       .catch(() => setCheck(null));
+    source
+      .board?.()
+      .then(setBoard)
+      .catch(() => setBoard(null));
   }, [source, load]);
+
+  // A new rule starts with its own name; an edit keeps whatever the visitor typed.
+  useEffect(() => {
+    setCommitName(strategy.name.replace(/ \(edited\)$/, ""));
+    setCommit({ phase: "idle" });
+  }, [strategy.name]);
+
+  const commitRule = async () => {
+    if (!onCommit) return;
+    setCommit({ phase: "working" });
+    try {
+      const rule = await onCommit({ ...strategy, name: commitName.trim() });
+      if (rule.status === "failed") throw new Error("Solana did not confirm the commitment.");
+      setCommit({ phase: "done", rule });
+      if (rule.committedAt !== null)
+        setBoard((b) =>
+          b && !b.rules.some((r) => r.signature === rule.signature)
+            ? { ...b, rules: [...b.rules, rule] }
+            : b,
+        );
+    } catch (e) {
+      setCommit({ phase: "error", message: (e as Error).message });
+    }
+  };
+  const loadForBoard = useCallback(
+    (id: string) => (source ? source.load(id) : Promise.reject(new Error("No datasets."))),
+    [source],
+  );
 
   useEffect(() => {
     globalThis.history?.replaceState(null, "", `#rule=${encodeStrategy(strategy)}`);
@@ -247,6 +304,40 @@ export function ProofApp({
               </a>
             ) : null}
           </div>
+          {onCommit && (
+            <div className="pf-commit">
+              <label>
+                Name it, then commit it
+                <input
+                  value={commitName}
+                  maxLength={60}
+                  onChange={(e) => setCommitName(e.target.value)}
+                  placeholder="A name for the board"
+                />
+              </label>
+              <button
+                type="button"
+                className="pf-btn pf-primary"
+                disabled={problems.length > 0 || !commitName.trim() || commit.phase === "working"}
+                onClick={() => void commitRule()}
+              >
+                {commit.phase === "working" ? "Waiting for your wallet…" : "Commit on Solana"}
+              </button>
+              {commit.phase === "done" && (
+                <p className="pf-note up">
+                  {commit.rule.committedAt !== null
+                    ? `Committed at ${utc(commit.rule.committedAt)}. The board tests it from the next UTC day.`
+                    : "Sent. It joins the board as soon as Solana confirms it, usually within a minute."}
+                </p>
+              )}
+              {commit.phase === "error" && <p className="pf-note warn">{commit.message}</p>}
+              <p className="pf-note">
+                Your wallet signs a memo holding this rule's fingerprint, so the rule cannot be
+                changed after its results are in. The network fee is under 0.00001 SOL; CrowLab
+                holds no key and charges nothing.
+              </p>
+            </div>
+          )}
           <p className="pf-note">
             {onArm
               ? "Arming turns the rule into live orders, signed by your own wallet."
@@ -290,6 +381,19 @@ export function ProofApp({
           )}
         </div>
       </main>
+
+      {board && infos && (
+        <BoardView
+          board={board}
+          infos={infos}
+          load={loadForBoard}
+          onTry={(rule) => {
+            setStrategy(structuredClone(rule));
+            globalThis.scrollTo?.({ top: 0, behavior: "smooth" });
+          }}
+          commitHere={Boolean(onCommit)}
+        />
+      )}
 
       {check && <FillCheck report={check} />}
 

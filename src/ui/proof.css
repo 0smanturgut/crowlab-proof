@@ -3,6 +3,11 @@
 
 .pf-app {
   --pf-gap: 16px;
+  /* Auto margins size a flex child to its content on crowlab.ai: a wide table would widen the
+     page instead of scrolling in its box. */
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
   max-width: var(--page, 1400px);
   margin: 0 auto;
   padding: 20px 16px 40px;
@@ -652,6 +657,56 @@
 }
 .pf-check .pf-gap {
   margin-bottom: 12px;
+}
+/* Committed on Solana (ADR-0083) */
+.pf-board {
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line, rgba(255, 255, 255, 0.06));
+}
+.pf-board h2 {
+  margin: 0 0 6px;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+.pf-board-table table {
+  min-width: 660px;
+}
+.pf-board-table td {
+  vertical-align: top;
+  word-break: normal;
+  overflow-wrap: normal;
+}
+.pf-board-table td:nth-child(2),
+.pf-board-table .pf-more {
+  white-space: nowrap;
+}
+.pf-board-table tbody tr {
+  cursor: default;
+}
+.pf-app .small {
+  font-size: 12px;
+}
+.pf-commit {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line, rgba(255, 255, 255, 0.06));
+}
+.pf-commit label {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--text-2, #b3bdc9);
+}
+.pf-commit input {
+  font: inherit;
+  color: inherit;
+  background: var(--surface-2, #0f141b);
+  border: 1px solid var(--border-strong, #242e3b);
+  border-radius: var(--radius-xs, 6px);
+  padding: 7px 9px;
 }
 .pf-check-trades {
   margin-top: 10px;

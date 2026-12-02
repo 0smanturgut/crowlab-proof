@@ -2,6 +2,14 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import {
+  canonicalJson,
+  commitMemo,
+  type MemoTransaction,
+  normalizeRule,
+  ruleHash,
+  verifyCommitment,
+} from "../board/commit";
 import { encodeFillCheck } from "../check/fillcheck";
 import { runFillCheck } from "../check/run";
 import { createSolanaRpc } from "../check/solana";
@@ -36,6 +44,14 @@ const HELP = `CrowLab Proof: test a memecoin rule on every coin, dead ones inclu
       Are the numbers right? Takes recent Pump curve trades from Coingecko, reads each one's
       transaction from Solana (SOLANA_RPC_URL, or the public endpoint), and checks the engine's
       fill, fee and reserves against what the program recorded.
+
+  pnpm proof commit --strategy <name or file>
+      Print the rule's canonical JSON, its SHA-256 fingerprint and the memo that commits it on
+      Solana. Commit on crowlab.ai/proof with a wallet, or send the memo with any tool.
+
+  pnpm proof verify --sig <signature> [--strategy <file>] [--rpc <url>]
+      Check a commitment: read the transaction from Solana, recompute the rule's fingerprint and
+      compare. The rule comes from crowlab.ai's board unless --strategy gives it.
 
 Keys (.env): COINGECKO_API_KEY and COINGECKO_API_PLAN (pro or demo). Without a key, Coingecko's
 keyless onchain API (GeckoTerminal) is used: about 30 calls a minute, fine for small samples.
@@ -117,6 +133,7 @@ async function main() {
       pools: { type: "string" },
       "per-pool": { type: "string" },
       rpc: { type: "string" },
+      sig: { type: "string" },
     },
   });
 
@@ -240,6 +257,56 @@ async function main() {
         v.json
           ? `${JSON.stringify(report.summary, null, 2)}\n`
           : `${formatFillCheck(report)}\nSaved ${out}\n`,
+      );
+      return;
+    }
+
+    case "commit": {
+      if (!v.strategy) fail("--strategy is required.");
+      const rule = normalizeRule(loadStrategy(v.strategy));
+      const hash = await ruleHash(rule);
+      process.stdout.write(
+        [
+          `Rule:        ${canonicalJson(rule)}`,
+          `Fingerprint: ${hash} (SHA-256 of the rule above)`,
+          `Memo:        ${commitMemo(hash)}`,
+          "",
+          "Commit it on crowlab.ai/proof (open the rule, name it, Commit on Solana). Or put the",
+          "memo in a transaction from your own wallet with any tool that adds a memo, then register",
+          "the signature: POST https://crowlab.ai/api/v1/proof/rules",
+          '  {"rule": <the rule above>, "signature": "<signature>"}',
+          "",
+        ].join("\n"),
+      );
+      return;
+    }
+
+    case "verify": {
+      if (!v.sig) fail("--sig is required.");
+      const api = (v.api ?? "https://crowlab.ai/api/v1").replace(/\/$/, "");
+      let rule: Strategy;
+      if (v.strategy) rule = loadStrategy(v.strategy);
+      else {
+        const res = await fetch(`${api}/proof/rules/${encodeURIComponent(v.sig)}`);
+        if (!res.ok) fail(`The board has no rule for that signature (${res.status}).`);
+        rule = ((await res.json()) as { rule: Strategy }).rule;
+      }
+      const normalized = normalizeRule(rule);
+      const rpc = createSolanaRpc({
+        url: v.rpc ?? (process.env.SOLANA_RPC_URL?.trim() || undefined),
+      });
+      const tx = (await rpc.getTransaction(v.sig)) as unknown as MemoTransaction | null;
+      if (!tx) fail(`${rpc.host} has no confirmed transaction ${v.sig}.`);
+      const c = await verifyCommitment(tx, normalized);
+      process.stdout.write(
+        [
+          `Verified: the transaction commits "${normalized.name}".`,
+          `  Fingerprint ${c.hash}`,
+          `  Signed by   ${c.signer}`,
+          `  Block time  ${c.blockTime ? new Date(c.blockTime * 1000).toISOString() : "unknown"} (slot ${c.slot})`,
+          `  Read from   ${rpc.host}`,
+          "",
+        ].join("\n"),
       );
       return;
     }

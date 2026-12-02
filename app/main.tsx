@@ -19,6 +19,7 @@ const source = mergedSource([
     source: httpSource(`${CROWLAB}/datasets`, {
       statusUrl: `${CROWLAB}/status`,
       fillCheckUrl: `${CROWLAB}/fillcheck`,
+      boardUrl: `${CROWLAB}/rules`,
     }),
   },
 ]);
