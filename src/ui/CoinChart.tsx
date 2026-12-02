@@ -55,7 +55,7 @@ export function CoinChart({
       crosshair: { mode: CrosshairMode.Normal },
       rightPriceScale: { borderVisible: false },
       timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false },
-      localization: { priceFormatter: (v: number) => usd(v) },
+      localization: { priceFormatter: (v: number) => usd(v, 1) },
     });
     const series = chart.addSeries(CandlestickSeries, {
       upColor: up,
@@ -63,7 +63,8 @@ export function CoinChart({
       wickUpColor: up,
       wickDownColor: down,
       borderVisible: false,
-      priceFormat: { type: "custom", formatter: (v: number) => usd(v), minMove: 0.01 },
+      // One more decimal than the text uses: the axis ticks of a quiet coin sit close together.
+      priceFormat: { type: "custom", formatter: (v: number) => usd(v, 1), minMove: 0.01 },
     });
     const supply = marketCapSol(1, PUMP_CURVE);
     const seen = new Set<number>();

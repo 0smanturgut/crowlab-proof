@@ -19,16 +19,17 @@ export function ordinal(n: number): string {
 }
 
 /** $6.2k, $1.4M */
-export function usd(v: number): string {
+/** Dollars, short. `extra` adds decimals, for chart axes whose ticks sit close together. */
+export function usd(v: number, extra = 0): string {
   const a = Math.abs(v);
   const s =
     a >= 1e9
-      ? `${(a / 1e9).toFixed(2)}B`
+      ? `${(a / 1e9).toFixed(2 + extra)}B`
       : a >= 1e6
-        ? `${(a / 1e6).toFixed(2)}M`
+        ? `${(a / 1e6).toFixed(2 + extra)}M`
         : a >= 1e3
-          ? `${(a / 1e3).toFixed(1)}k`
-          : a.toFixed(0);
+          ? `${(a / 1e3).toFixed(1 + extra)}k`
+          : a.toFixed(extra);
   return `${v < 0 ? MINUS : ""}$${s}`;
 }
 
