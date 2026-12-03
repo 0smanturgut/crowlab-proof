@@ -438,11 +438,16 @@ export function liveSummary(positions: LivePosition[]) {
   const avg = closed.length
     ? closed.reduce((a, p) => a + (p.returnPct ?? 0), 0) / closed.length
     : 0;
+  const sq = closed.length
+    ? closed.reduce((a, p) => a + (p.returnPct ?? 0) ** 2, 0) / closed.length
+    : 0;
   return {
     trades: closed.length,
     open: positions.length - closed.length,
     wins: closed.filter((p) => (p.pnlSol ?? 0) > 0).length,
     avgReturnPct: avg,
+    /** The average squared return: with the average, the spread a comparison needs (stats.ts). */
+    meanSqReturnPct: sq as number | undefined,
     pnlSol: pnl,
     feedLost: closed.filter((p) => p.exitReason === "feed_lost").length,
   };

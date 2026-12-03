@@ -1,7 +1,15 @@
 import type { DatasetBacktest } from "../dataset/dataset";
 import type { CoinResult, ExitReason } from "../engine/simulate";
+import {
+  diffInterval,
+  type Interval,
+  MIN_TRADES_TO_COMPARE,
+  sampleFromMoments,
+  sampleOf,
+} from "../engine/stats";
 import type { EntryRule, ExitRule, SizeRule, Strategy } from "../engine/strategy";
-import { pct, shortMint, usd } from "./format";
+import type { LiveSummary } from "../live/runner";
+import { pct, shortMint, signed, usd } from "./format";
 
 /**
  * The Proof page in plain words (ADR-0088): a rule as two sentences, each coin as one square,
@@ -281,8 +289,26 @@ export const EXIT_ORDER: ExitReason[] = [
   "stop_loss",
 ];
 
-/** The two or three things worth saying about a result, most important first. */
-export function insights(r: DatasetBacktest): string[] {
+/**
+ * Is the average trade more than luck? `range` is meanInterval of the trades' returns: null when
+ * there are too few trades for one.
+ */
+export function luck(trades: number, range: Interval | null): string {
+  if (!range)
+    return `${trades === 1 ? "One trade is" : `${trades} trades are`} too few to tell a rule from luck. Pick more days, or loosen the rule.`;
+  const span = `redraw these ${trades} trades a thousand times and 95% of the averages land between ${pct(range.lo)} and ${pct(range.hi)}`;
+  if (range.hi < 0) return `Not bad luck: ${span}, below zero.`;
+  if (range.lo > 0)
+    return `Not just a few lucky coins: ${span}, above zero. These are past days, so seal it to see new ones.`;
+  return `This could be luck either way: ${span}, a range that takes in zero.`;
+}
+
+/**
+ * The two or three things worth saying about a result, most important first. With `range`
+ * (meanInterval of the returns, or null for too few trades) it also says whether the average is
+ * more than luck.
+ */
+export function insights(r: DatasetBacktest, range?: Interval | null): string[] {
   const all = r.all;
   const surv = r.survivorsOnly;
   const x = r.strategy.exit;
@@ -302,6 +328,7 @@ export function insights(r: DatasetBacktest): string[] {
     out.push(
       "Dead coins don't flatter this rule: it does as well on every coin as on the survivors.",
     );
+  if (range !== undefined) out.push(luck(all.trades, range));
 
   const stops = r.trades.filter((t) => t.exitReason === "stop_loss");
   const worstStop = stops.reduce((w, t) => Math.min(w, t.returnPct), 0);
@@ -395,4 +422,30 @@ export function gridVerdict(cells: { label: string; avg: number | null; current:
       : `None of these ${tested.length} settings made money. The least bad, ${best.label}, made ${pct(best.avg)} a trade.`;
   if (mine && best === mine) return "Your exits did best of all their neighbours here.";
   return `${best.label.charAt(0).toUpperCase()}${best.label.slice(1)} did best: ${pct(best.avg)} a trade${mine ? `, against your ${pct(mine.avg)}` : ""}.`;
+}
+
+const points = (v: number) => signed(Math.abs(v).toFixed(1), v);
+
+/**
+ * A sealed rule's live run next to its backtest before the seal: is the gap more than luck?
+ * Null until there is a live trade to talk about, or when the hub does not report the spread.
+ */
+export function liveVerdict(before: number[] | null, live: LiveSummary | undefined): string | null {
+  if (!before || !live || live.trades === 0 || typeof live.meanSqReturnPct !== "number")
+    return null;
+  if (before.length < MIN_TRADES_TO_COMPARE)
+    return `Its backtest before the seal has ${before.length} ${before.length === 1 ? "trade" : "trades"}, too few to compare with live.`;
+  if (live.trades < MIN_TRADES_TO_COMPARE)
+    return `Too early to compare live with the backtest: ${live.trades} of the ${MIN_TRADES_TO_COMPARE} closed trades needed.`;
+  const a = sampleOf(before);
+  const b = sampleFromMoments(live.trades, live.avgReturnPct, live.meanSqReturnPct);
+  const d = diffInterval(a, b);
+  if (!d) return null;
+  const gap = Math.abs(b.mean - a.mean).toFixed(1);
+  const range = `95% range of the gap: ${points(d.lo)} to ${points(d.hi)} points`;
+  if (d.hi < 0)
+    return `Live trails its backtest by ${gap} points a trade, more than luck explains (${range}).`;
+  if (d.lo > 0)
+    return `Live beats its backtest by ${gap} points a trade, more than luck explains (${range}).`;
+  return `Live and its backtest are within luck of each other so far (${range}).`;
 }

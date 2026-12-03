@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { backtestDataset, type Dataset, type DatasetBacktest } from "../dataset/dataset";
 import type { Summary } from "../engine/backtest";
 import type { ExitReason, Trade } from "../engine/simulate";
+import { type Interval, meanInterval } from "../engine/stats";
 import { type ExitRule, type Strategy, strategyProblems } from "../engine/strategy";
 import { int, pct, plainPct, plainSol, shortMint, sol, utc } from "./format";
 import {
@@ -45,7 +46,7 @@ function Verdict({ r }: { r: DatasetBacktest }) {
 }
 
 /** What a survivors-only backtest claims next to what happened on every coin. */
-function Truth({ r }: { r: DatasetBacktest }) {
+function Truth({ r, range }: { r: DatasetBacktest; range: Interval | null }) {
   const a = r.all;
   const s = r.survivorsOnly;
   if (a.trades === 0) return null;
@@ -68,6 +69,14 @@ function Truth({ r }: { r: DatasetBacktest }) {
         <span>
           a trade, {int(a.tradesInDeadCoins)} of {int(a.trades)} in coins that died
         </span>
+        {range && (
+          <small
+            className="pf-range"
+            title="Drawn again a thousand times, these trades average inside this range 95 times in 100."
+          >
+            95% range {pct(range.lo)} to {pct(range.hi)}
+          </small>
+        )}
       </div>
     </div>
   );
@@ -535,12 +544,13 @@ export function Results({
   onOpen: (t: Trade) => void;
   onExits: (x: ExitRule) => void;
 }) {
-  const notes = insights(r);
+  const range = useMemo(() => meanInterval(r.trades.map((t) => t.returnPct)), [r]);
+  const notes = insights(r, range);
   return (
     <section className="pf-results" aria-live="polite">
       <div className="pf-card pf-answer">
         <Verdict r={r} />
-        <Truth r={r} />
+        <Truth r={r} range={range} />
         {notes.length > 0 && (
           <ul className="pf-insights">
             {notes.map((n) => (

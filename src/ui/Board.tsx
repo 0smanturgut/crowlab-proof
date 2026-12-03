@@ -4,7 +4,7 @@ import type { Dataset } from "../dataset/dataset";
 import type { Strategy } from "../engine/strategy";
 import type { LivePosition, LiveReport, LiveRuleReport } from "../live/runner";
 import { int, pct, shortMint, utc } from "./format";
-import { describeRule } from "./plain";
+import { describeRule, liveVerdict } from "./plain";
 import type { Board, CommittedRuleInfo, DatasetInfo } from "./source";
 
 const DAY_S = 86_400;
@@ -199,6 +199,11 @@ function RuleCard({
   const words = describeRule(c.rule);
   const s = live?.summary;
   const after = result?.after?.all;
+  const beforeReturns = useMemo(
+    () => result?.before?.trades.map((t) => t.returnPct) ?? null,
+    [result],
+  );
+  const verdict = liveVerdict(beforeReturns, s);
   return (
     <article className="pf-card pf-rule-sealed">
       <header>
@@ -290,6 +295,7 @@ function RuleCard({
           }
         />
       </div>
+      {verdict && <p className="pf-live-verdict">{verdict}</p>}
       <div className="pf-actions">
         <button type="button" className="pf-btn" onClick={() => onTry(c.rule)}>
           Test it yourself

@@ -700,9 +700,14 @@
   font-weight: 750;
   letter-spacing: -0.02em;
 }
-.pf-claim > span:last-child {
+.pf-claim > span:last-of-type {
   font-size: 13px;
   color: var(--text-2, #b3bdc9);
+}
+.pf-claim > .pf-range {
+  font-size: 12px;
+  color: var(--muted, #7a8694);
+  font-variant-numeric: tabular-nums;
 }
 .pf-claim-lie strong {
   color: var(--muted, #7a8694);
@@ -1400,6 +1405,11 @@
 }
 .pf-stat.live .pf-kicker {
   color: var(--up, #2fdc95);
+}
+.pf-live-verdict {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--text-2, #b3bdc9);
 }
 .pf-stat.wait {
   border-style: dashed;

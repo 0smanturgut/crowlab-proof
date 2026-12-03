@@ -32,7 +32,7 @@ Most memecoins on Solana die within hours. Take a rule like "buy when the market
    - A gap through the stop sells at the open.
    - A dead coin is valued at what selling it would really return.
 4. **Shows the bias.** The same trades are summarised twice: on every coin, and on the survivors only. The difference is the part of the "edge" that was never there.
-5. **Shows coverage and the margin of error.** Coins without candles are counted and shown, never dropped quietly. The fill check measures how far minute candles can sit from the real price, so results come with their margin.
+5. **Shows coverage and the margin of error.** Coins without candles are counted and shown, never dropped quietly. The fill check measures how far minute candles can sit from the real price, so results come with their margin. And a few lucky trades can make any rule look good, so every average trade comes with a 95% range (a seeded bootstrap of its trades, `src/engine/stats.ts`), and the page says in one sentence whether the result is more than luck. On the board, a sealed rule's live run is compared with its backtest the same way.
 
 6. **Commits rules on Solana before their results exist.** A backtest can be tuned until it looks good, so a backtest alone proves little. On crowlab.ai, anyone can commit a rule: their wallet signs a memo holding the rule's SHA-256 fingerprint. From then on, the "Committed on Solana" board tests the rule only on the UTC days that began after the commitment, on every launch, dead coins included, and shows it next to the backtest the author could see. Each commitment is public and can be checked by anyone (see `pnpm proof verify` below). The first commitment of a rule counts; copies are refused.
 7. **Arms committed rules, on paper, live.** A committed rule also trades new launches as they happen, with no money at stake. CrowLab picks one standard Pump launch in 20 at random the moment it is created, whoever is watching, and follows it on Solana's live trade stream while the rule could still enter it. Entries and exits run through the same rule checks, curve math and fees as the backtest (`src/live/runner.ts`), one trade at a time. Fills stay pessimistic: an order fills at the first trade at least a second after its trigger, at the worse of the two prices, and a take-profit sells at its target at most, so a trade the stream missed can never make a result look better. Every fill links to the Solana trade whose price it used.
@@ -170,7 +170,8 @@ Built from 1 Dec onwards, all of it new:
   - the fill check,
   - the command line and the web app,
   - rule commitments and the forward test behind the board (`src/board/`),
-  - the live paper engine that runs committed rules trade by trade (`src/live/`).
+  - the live paper engine that runs committed rules trade by trade (`src/live/`),
+  - the luck ranges on every average trade and on live against backtest (`src/engine/stats.ts`).
 - **On crowlab.ai:**
   - the [/proof](https://crowlab.ai/proof) page,
   - the daily dataset builder,

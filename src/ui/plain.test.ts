@@ -14,6 +14,8 @@ import {
   hasCondition,
   insights,
   list,
+  liveVerdict,
+  luck,
   money,
   target,
   withCondition,
@@ -221,5 +223,66 @@ describe("neighbouring exits", () => {
       "Your exits did best of all their neighbours here.",
     );
     expect(gridVerdict([c("a", null)])).toBe("No setting here made a trade.");
+  });
+});
+
+describe("luck", () => {
+  it("says when there are too few trades", () => {
+    expect(luck(1, null)).toBe(
+      "One trade is too few to tell a rule from luck. Pick more days, or loosen the rule.",
+    );
+    expect(luck(7, null)).toMatch(/^7 trades are too few/);
+  });
+
+  it("reads a range below, above and across zero", () => {
+    expect(luck(500, { lo: -11.24, hi: -6.5 })).toBe(
+      "Not bad luck: redraw these 500 trades a thousand times and 95% of the averages land between −11.2% and −6.5%, below zero.",
+    );
+    expect(luck(40, { lo: 2, hi: 30 })).toMatch(
+      /^Not just a few lucky coins: .* above zero\. These are past days/,
+    );
+    expect(luck(29, { lo: -20, hi: 15 })).toMatch(
+      /^This could be luck either way: .*takes in zero\.$/,
+    );
+  });
+
+  it("joins the insights only when a range was worked out", () => {
+    const five = [1, 2, 3, 4, 5].map(() => trade(-10, "max_hold"));
+    const r = result({ trades: five, survivors: 5, takeHits: 1 });
+    expect(insights(r)).toHaveLength(1);
+    expect(insights(r, null)[1]).toMatch(/^5 trades are too few/);
+  });
+});
+
+describe("liveVerdict", () => {
+  const live = (trades: number, avg: number, sd: number) => ({
+    trades,
+    open: 0,
+    wins: 0,
+    avgReturnPct: avg,
+    meanSqReturnPct: sd * sd * ((trades - 1) / trades) + avg * avg,
+    pnlSol: 0,
+    feedLost: 0,
+  });
+  const before = Array.from({ length: 200 }, (_, i) => (i % 2 ? 40 : -14));
+
+  it("says nothing without a live trade or a spread from the hub", () => {
+    expect(liveVerdict(before, undefined)).toBeNull();
+    expect(liveVerdict(before, live(0, 0, 0))).toBeNull();
+    expect(liveVerdict(before, { ...live(50, 0, 10), meanSqReturnPct: undefined })).toBeNull();
+  });
+
+  it("waits for enough trades on both sides", () => {
+    expect(liveVerdict(before, live(12, -5, 20))).toBe(
+      "Too early to compare live with the backtest: 12 of the 30 closed trades needed.",
+    );
+    expect(liveVerdict(before.slice(0, 4), live(50, -5, 20))).toMatch(/has 4 trades, too few/);
+  });
+
+  it("tells a gap from luck", () => {
+    expect(liveVerdict(before, live(100, -20, 30))).toMatch(
+      /^Live trails its backtest by 33\.0 points a trade, more than luck explains \(95% range of the gap: −\d+\.\d to −\d+\.\d points\)\.$/,
+    );
+    expect(liveVerdict(before, live(30, 10, 60))).toMatch(/^Live and its backtest are within luck/);
   });
 });
