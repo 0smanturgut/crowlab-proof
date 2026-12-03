@@ -153,7 +153,7 @@ pnpm proof commit --strategy early-momentum
 pnpm proof verify --sig <signature>
 ```
 
-`commit` prints the rule's canonical JSON, its fingerprint and the memo that commits it. The easiest way to commit is the "Commit on Solana" button on crowlab.ai/proof, but a memo sent with any wallet or tool counts: post its signature and the rule to `https://crowlab.ai/api/v1/proof/rules`. `verify` reads the transaction from Solana, recomputes the rule's fingerprint and checks they match, so nobody has to trust CrowLab's board.
+`commit` prints the rule's canonical JSON, its fingerprint and the memo that commits it. The easiest way to commit is the "Seal on Solana" button on crowlab.ai/proof (sealing a rule is committing it), but a memo sent with any wallet or tool counts: post its signature and the rule to `https://crowlab.ai/api/v1/proof/rules`. `verify` reads the transaction from Solana, recomputes the rule's fingerprint and checks they match, so nobody has to trust CrowLab's board.
 
 ## Built during the hackathon
 

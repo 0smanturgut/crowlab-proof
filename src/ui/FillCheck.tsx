@@ -37,13 +37,16 @@ export function FillCheck({ report }: { report: FillCheckReport }) {
   const standard = s.trades - s.mayhem;
   const above = s.candle.proofAtOrAboveShare;
   return (
-    <section className="pf-check" aria-labelledby="pf-check-title">
-      <h2 id="pf-check-title">Are the numbers right?</h2>
-      <p className="pf-check-lead">
-        Every fill in a backtest comes from Pump's curve math. To check that math, Proof took{" "}
-        {int(s.trades)} real Pump trades, read each one's transaction from Solana, and priced the
-        same trade with its engine from only the price before it and the amount in.
-      </p>
+    <section className="pf-section" id="pf-check" aria-labelledby="pf-check-title">
+      <div className="pf-section-head">
+        <span className="pf-eyebrow">Checked against Solana</span>
+        <h2 id="pf-check-title">Are the numbers right?</h2>
+        <p>
+          Proof took {int(s.trades)} real Pump trades, read each one from its Solana transaction,
+          and priced it again with the same engine the test uses, from only the price before it and
+          the amount in.
+        </p>
+      </div>
       <div className="pf-check-grid">
         <Tile
           kicker="Engine vs chain"
@@ -70,16 +73,19 @@ export function FillCheck({ report }: { report: FillCheckReport }) {
           tone="warn"
         />
       </div>
-      <p className="pf-gap">
-        The engine is exact; the data has a resolution. A minute candle cannot show where in the
-        minute the price was, so any minute backtest carries a gap like the one above.
-        {above !== null &&
-          ` Proof buys at the candle's close or the next minute's open, whichever is higher: that price was at or above the real one on ${(above * 100).toFixed(0)}% of buys. Read results as an estimate with this margin, not a promise.`}
-        {s.trades - s.mayhem > s.scored &&
-          ` Trades under ${DUST_SOL} SOL are marked dust and scored in whole lamports and token units, because the program rounds to the lamport.`}
-        {s.mayhem > 0 &&
-          ` ${int(s.mayhem)} mayhem-mode trades are shown but not scored: their curve's reserves move between trades.`}
-      </p>
+      <details className="pf-fine">
+        <summary>Why a minute candle leaves a gap, and what Proof does about it</summary>
+        <p>
+          The engine is exact; the data has a resolution. A minute candle cannot show where in the
+          minute the price was, so any minute backtest carries a gap like the one above.
+          {above !== null &&
+            ` Proof buys at the candle's close or the next minute's open, whichever is higher: that price was at or above the real one on ${(above * 100).toFixed(0)}% of buys. Read results as an estimate with this margin, not a promise.`}
+          {s.trades - s.mayhem > s.scored &&
+            ` Trades under ${DUST_SOL} SOL are marked dust and scored in whole lamports and token units, because the program rounds to the lamport.`}
+          {s.mayhem > 0 &&
+            ` ${int(s.mayhem)} mayhem-mode trades are shown but not scored: their curve's reserves move between trades.`}
+        </p>
+      </details>
 
       <button type="button" className="pf-more" onClick={() => setOpen((v) => !v)}>
         {open ? "Hide the trades" : `Show the ${int(s.trades)} trades`}
@@ -139,7 +145,7 @@ export function FillCheck({ report }: { report: FillCheckReport }) {
           </table>
         </div>
       )}
-      <p className="pf-note">
+      <p className="pf-dim pf-small">
         Checked {new Date(report.builtAt).toUTCString().replace(" GMT", " UTC")}: trades and minute
         candles from Coingecko ({report.plan} plan, {int(report.calls.coingecko)} calls),
         transactions from Solana ({report.rpcHost}, {int(report.calls.rpc)} calls).

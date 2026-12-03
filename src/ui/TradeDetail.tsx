@@ -115,6 +115,7 @@ export function TradeDetail({
   result,
   solUsd,
   observeMin,
+  coinHref,
   onClose,
 }: {
   trade: Trade;
@@ -122,6 +123,8 @@ export function TradeDetail({
   result: CoinResult | undefined;
   solUsd: SolUsd;
   observeMin: number;
+  /** Where the coin opens on the host site (crowlab.ai's coin page); Solscan otherwise. */
+  coinHref?: (mint: string) => string;
   onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -198,6 +201,7 @@ export function TradeDetail({
                 : "No candles in the first 24 hours."}
             </p>
             <p className="pf-links">
+              {coinHref && <a href={coinHref(trade.mint)}>Open the coin on CrowLab</a>}
               <a
                 href={`https://www.geckoterminal.com/solana/pools/${trade.signalCandle.pool}`}
                 target="_blank"

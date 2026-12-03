@@ -144,6 +144,13 @@ export function mergedSource(
   };
 }
 
+/** One line under each example rule's name. */
+export const PRESET_NOTES: Record<string, string> = {
+  "Buy every launch (baseline)": "Every new coin, the baseline to beat",
+  "Early curve momentum": "Young coins that are pumping",
+  "Near graduation, trailing exit": "Coins about to graduate",
+};
+
 export const PRESETS: Strategy[] = [
   buyEveryLaunch as Strategy,
   earlyMomentum as Strategy,
