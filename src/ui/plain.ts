@@ -9,7 +9,7 @@ import {
 } from "../engine/stats";
 import type { EntryRule, ExitRule, SizeRule, Strategy } from "../engine/strategy";
 import type { LiveSummary } from "../live/runner";
-import { pct, shortMint, signed, usd } from "./format";
+import { int, pct, shortMint, signed, usd } from "./format";
 
 /**
  * The Proof page in plain words (ADR-0088): a rule as two sentences, each coin as one square,
@@ -295,8 +295,8 @@ export const EXIT_ORDER: ExitReason[] = [
  */
 export function luck(trades: number, range: Interval | null): string {
   if (!range)
-    return `${trades === 1 ? "One trade is" : `${trades} trades are`} too few to tell a rule from luck. Pick more days, or loosen the rule.`;
-  const span = `redraw these ${trades} trades a thousand times and 95% of the averages land between ${pct(range.lo)} and ${pct(range.hi)}`;
+    return `${trades === 1 ? "One trade is" : `${int(trades)} trades are`} too few to tell a rule from luck. Pick more days, or loosen the rule.`;
+  const span = `redraw these ${int(trades)} trades a thousand times and 95% of the averages land between ${pct(range.lo)} and ${pct(range.hi)}`;
   if (range.hi < 0) return `Not bad luck: ${span}, below zero.`;
   if (range.lo > 0)
     return `Not just a few lucky coins: ${span}, above zero. These are past days, so seal it to see new ones.`;
@@ -434,7 +434,7 @@ export function liveVerdict(before: number[] | null, live: LiveSummary | undefin
   if (!before || !live || live.trades === 0 || typeof live.meanSqReturnPct !== "number")
     return null;
   if (before.length < MIN_TRADES_TO_COMPARE)
-    return `Its backtest before the seal has ${before.length} ${before.length === 1 ? "trade" : "trades"}, too few to compare with live.`;
+    return `Its backtest before the seal has ${int(before.length)} ${before.length === 1 ? "trade" : "trades"}, too few to compare with live.`;
   if (live.trades < MIN_TRADES_TO_COMPARE)
     return `Too early to compare live with the backtest: ${live.trades} of the ${MIN_TRADES_TO_COMPARE} closed trades needed.`;
   const a = sampleOf(before);
