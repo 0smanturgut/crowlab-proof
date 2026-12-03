@@ -177,4 +177,55 @@ describe("backtest", () => {
   it("refuses a rule with no exit", () => {
     expect(() => backtest([], { ...rule, exit: {} }, { solUsd })).toThrow(/at least one exit/);
   });
+
+  it("buys a coin that graduated in its signal minute at the AMM's close, not the curve's", () => {
+    // The whole curve bought in the first minute: Coingecko's curve candle shows the launch price,
+    // while the AMM candle of the same minute closes 270 times higher.
+    const amm = (i: number, x: number) => ({
+      t: T0 + i * 60,
+      o: x * P0,
+      h: x * P0,
+      l: x * P0,
+      c: x * P0,
+      v: 1,
+    });
+    const graduate: CoinHistory = {
+      mint: "grad",
+      createdAt: T0,
+      series: [
+        {
+          venue: "curve",
+          pool: "grad-curve",
+          resolution: 60,
+          candles: [{ t: T0, o: P0, h: P0, l: P0, c: P0, v: 85 }],
+          source: "coingecko",
+        },
+        {
+          venue: "amm",
+          pool: "grad-amm",
+          resolution: 60,
+          candles: [
+            { t: T0, o: 4 * P0, h: 1_000 * P0, l: 4 * P0, c: 1_000 * P0, v: 1_300 },
+            amm(2, 1_010),
+            amm(3, 1_005),
+            ...Array.from({ length: 100 }, (_, i) => amm(4 + i, 1_000)),
+          ],
+          source: "coingecko",
+        },
+      ],
+      dataUntil: T0 + 24 * 3600,
+    };
+    const every: Strategy = {
+      name: "every",
+      entry: { maxAgeMin: 5 },
+      exit: { stopLossPct: 50, takeProfitPct: 100, maxHoldMin: 60 },
+      size: { mode: "fixed", sol: 0.1 },
+    };
+    const t = backtest([graduate], every, { solUsd }).trades[0];
+    expect(t?.entry.venue).toBe("amm");
+    expect(t?.entry.spotPrice).toBeCloseTo(1_000 * P0, 15);
+    expect(t?.exitReason).toBe("max_hold");
+    expect(Math.abs(t?.returnPct ?? 999)).toBeLessThan(10);
+    expect(t?.signalCandle).toMatchObject({ venue: "amm", pool: "grad-amm", t: T0 });
+  });
 });

@@ -28,6 +28,7 @@ Most memecoins on Solana die within hours. Take a rule like "buy when the market
    - The fill check (below) re-prices real Pump trades and compares the result with their Solana transactions.
 3. **Fills pessimistically.**
    - Entry is at the signal candle's close, or at the next minute's open if that is higher.
+   - A coin that moves to PumpSwap inside a minute is priced from PumpSwap's close for that minute, since its curve can no longer be bought.
    - When a candle touches both the stop and the target, the stop counts first.
    - A gap through the stop sells at the open.
    - A dead coin is valued at what selling it would really return.

@@ -72,13 +72,41 @@ export interface SimOptions {
   aliveMaxFallPct: number;
 }
 
+const VENUE_ORDER: Record<Venue, number> = { curve: 0, amm: 1 };
+
+/**
+ * Every pool's candles as one price path. A coin that graduates inside a minute has a candle in
+ * both pools for it, and by that minute's close it trades only on the AMM: the bar keeps the
+ * curve's open, both pools' range and volume, and the AMM's close and pool. (Keeping only the
+ * curve candle let a buy fill at a curve price nobody could get any more: a coin whose whole
+ * curve was bought in its first minute showed its launch price for that minute, and the AMM
+ * price after it turned 0.1 SOL into thousands.)
+ */
 function barsOf(coin: CoinHistory): Bar[] {
   const bars: Bar[] = [];
   for (const s of coin.series)
     for (const c of s.candles)
       bars.push({ ...c, venue: s.venue, pool: s.pool, res: s.resolution, source: s.source });
-  bars.sort((a, b) => a.t - b.t);
-  return bars.filter((b, i) => i === 0 || b.t !== bars[i - 1]?.t);
+  bars.sort((a, b) => a.t - b.t || VENUE_ORDER[a.venue] - VENUE_ORDER[b.venue]);
+  const out: Bar[] = [];
+  for (const b of bars) {
+    const prev = out.at(-1);
+    if (prev && prev.t === b.t) {
+      out[out.length - 1] =
+        prev.venue === b.venue
+          ? prev // the same pool twice: the first one stands
+          : {
+              ...b,
+              o: prev.o,
+              h: Math.max(prev.h, b.h),
+              l: Math.min(prev.l, b.l),
+              v: prev.v + b.v,
+            };
+      continue;
+    }
+    out.push(b);
+  }
+  return out;
 }
 
 const ref = (b: Bar): CandleRef => ({ pool: b.pool, venue: b.venue, t: b.t, source: b.source });

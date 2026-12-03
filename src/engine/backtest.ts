@@ -163,6 +163,7 @@ export function backtest(
     assumptions: [
       "The coin list is every launch in the period, including coins that died.",
       "Entry at the signal candle's close, or the next minute's open if trading went on and it was higher.",
+      "A coin that moved to PumpSwap inside a minute is priced from PumpSwap's close for that minute: by then its curve could no longer be bought.",
       "Inside a candle, the stop is checked before the target. A gap through the stop sells at the open.",
       "A trailing stop follows the highs of earlier candles only.",
       "An open position at the end is sold into the pool at the last price, so a dead coin is worth what selling it returns.",
