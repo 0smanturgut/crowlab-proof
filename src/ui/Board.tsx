@@ -273,7 +273,7 @@ function RuleCard({
           note={
             !live
               ? "paper money, new coins"
-              : `a trade · ${int(s?.trades ?? 0)} closed, ${int(s?.wins ?? 0)} won${s?.open ? `, ${int(s.open)} open` : ""} · ${int(live.picked)} coins watched`
+              : `a trade · ${int(s?.trades ?? 0)} closed, ${int(s?.wins ?? 0)} won${s?.open ? `, ${int(s.open)} open` : ""}${s?.feedLost ? `, ${int(s.feedLost)} when the feed dropped` : ""} · ${int(live.picked)} coins watched`
           }
         />
         <Stat
