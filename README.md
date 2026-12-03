@@ -36,6 +36,7 @@ Most memecoins on Solana die within hours. Take a rule like "buy when the market
 
 6. **Commits rules on Solana before their results exist.** A backtest can be tuned until it looks good, so a backtest alone proves little. On crowlab.ai, anyone can commit a rule: their wallet signs a memo holding the rule's SHA-256 fingerprint. From then on, the "Committed on Solana" board tests the rule only on the UTC days that began after the commitment, on every launch, dead coins included, and shows it next to the backtest the author could see. Each commitment is public and can be checked by anyone (see `pnpm proof verify` below). The first commitment of a rule counts; copies are refused.
 7. **Arms committed rules, on paper, live.** A committed rule also trades new launches as they happen, with no money at stake. CrowLab picks one standard Pump launch in 20 at random the moment it is created, whoever is watching, and follows it on Solana's live trade stream while the rule could still enter it. Entries and exits run through the same rule checks, curve math and fees as the backtest (`src/live/runner.ts`), one trade at a time. Fills stay pessimistic: an order fills at the first trade at least a second after its trigger, at the worse of the two prices, and a take-profit sells at its target at most, so a trade the stream missed can never make a result look better. Every fill links to the Solana trade whose price it used.
+8. **Turns a tested rule into real exits, signed by the user.** On crowlab.ai, the order panel on a coin the user holds can fill in its stop-loss, take-profit and trailing stop from the rule last tested on this page, or from a rule on the board. The user checks the fields and signs the orders with their own wallet; CrowLab can only send each sell when its price is reached. What a signed order cannot do is said, not dropped quietly: the percentages count from today's price, the form holds one stop, and there is no time exit.
 
 **What is left out, and why.** About half of Pump's launches use mayhem mode. They are counted and shown, but not tested. On a standard curve, the product of the virtual reserves stays fixed from trade to trade (32.19 billion, up to rounding). On a mayhem curve, we read the first trades from chain and the product moved between them: 32 billion, then 45, 41 and 29. So a mayhem coin's reserves cannot be rebuilt from its price, and a fill priced from the candle would be a guess. Proof leaves those coins out rather than guess.
 
@@ -89,7 +90,7 @@ The live page shows the latest check, and every trade in it links to its transac
 - **Onchain program state.** The curve constants and fee tiers come from Pump's `Global` account and fee config accounts on mainnet.
 - **Signed commitments.** A rule is committed with a transaction that the author's wallet signs and pays for (about 0.0000065 SOL). Its only instruction besides the compute budget is an SPL Memo, `crowlab-proof:1:<SHA-256 of the rule's canonical JSON>`, with the wallet as signer. The block time is the commitment's time. CrowLab holds no key: the server builds the unsigned transaction, checks the signed one holds nothing but that memo, and sends it (`src/board/commit.ts`).
 - **Live paper trading on the chain's own trades.** A committed rule's live run is priced from Pump's trade events as they arrive (the pool's reserves after each trade), not from candles. Each paper fill keeps the signature of the trade it was priced at.
-- **Next:** on crowlab.ai a tested rule's exits become the user's own stop-loss, take-profit and trailing orders, signed by their wallet.
+- **Real exits stay the user's.** A tested rule's exits fill in CrowLab's existing stop-loss, take-profit and trailing orders: sells the user's wallet signs in advance, which CrowLab can only send when the price is reached. Proof never trades for anyone.
 
 ## Run it
 
@@ -175,9 +176,10 @@ Built from 1 Dec onwards, all of it new:
   - the daily dataset builder,
   - the public endpoints `/api/v1/proof/launches`, `/datasets`, `/status` and `/fillcheck`,
   - the "Committed on Solana" board, with `/api/v1/proof/rules` (list, prepare, submit, register by signature) and its own table,
-  - the live paper runs in CrowLab's live market service, with `/api/v1/proof/live`.
+  - the live paper runs in CrowLab's live market service, with `/api/v1/proof/live`,
+  - "Fill in from a Proof rule" in the order panel, which maps a rule's exits onto the existing order form.
 
-Used as it was before 1 Dec, and only read by Proof: CrowLab's indexer of Pump launch events, which supplies the coin list; the live market service's existing Solana trade stream, which the live paper runs read; and the site that hosts the page. The app's own trading code prices live orders from onchain accounts; Proof's engine is a separate implementation that prices trades from candles in the backtest and from Pump's trade events in the live run, and the two share no code.
+Used as it was before 1 Dec, and only read by Proof: CrowLab's indexer of Pump launch events, which supplies the coin list; the live market service's existing Solana trade stream, which the live paper runs read; the site that hosts the page; and the order panel's wallet-signed stop-loss, take-profit and trailing orders, which a tested rule now fills in but does not change. The app's own trading code prices live orders from onchain accounts; Proof's engine is a separate implementation that prices trades from candles in the backtest and from Pump's trade events in the live run, and the two share no code.
 
 ## Data attribution
 

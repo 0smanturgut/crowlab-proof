@@ -82,6 +82,11 @@ export interface ProofAppProps {
    * Resolves with the committed rule, or rejects with a message for the visitor.
    */
   onCommit?: (s: Strategy) => Promise<CommittedRuleInfo>;
+  /**
+   * Called with the rule whenever it changes. On crowlab.ai the order panel can then fill in its
+   * stop-loss, take-profit and trailing orders from the rule last tested here (ADR-0084).
+   */
+  onStrategy?: (s: Strategy) => void;
 }
 
 const BUILD_DAY = new Intl.DateTimeFormat("en-GB", {
@@ -94,6 +99,7 @@ export function ProofApp({
   source,
   crowlabUrl = "https://crowlab.ai/proof",
   onCommit,
+  onStrategy,
 }: ProofAppProps) {
   const [infos, setInfos] = useState<DatasetInfo[] | null>(null);
   const [datasetId, setDatasetId] = useState<string | null>(null);
@@ -201,7 +207,8 @@ export function ProofApp({
 
   useEffect(() => {
     globalThis.history?.replaceState(null, "", `#rule=${encodeStrategy(strategy)}`);
-  }, [strategy]);
+    onStrategy?.(strategy);
+  }, [strategy, onStrategy]);
 
   const openFile = async (file: File) => {
     setError(null);
