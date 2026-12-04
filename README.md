@@ -39,6 +39,8 @@ Most memecoins on Solana die within hours. Take a rule like "buy when the market
 7. **Arms committed rules, on paper, live.** A committed rule also trades new launches as they happen, with no money at stake. CrowLab picks one standard Pump launch in 20 at random the moment it is created, whoever is watching, and follows it on Solana's live trade stream while the rule could still enter it. Entries and exits run through the same rule checks, curve math and fees as the backtest (`src/live/runner.ts`), one trade at a time. Fills stay pessimistic: an order fills at the first trade at least a second after its trigger, at the worse of the two prices, and a take-profit sells at its target at most, so a trade the stream missed can never make a result look better. Every fill links to the Solana trade whose price it used.
 8. **Turns a tested rule into real exits, signed by the user.** On crowlab.ai, the order panel on a coin the user holds can fill in its stop-loss, take-profit and trailing stop from the rule last tested on this page, or from a rule on the board. The user checks the fields and signs the orders with their own wallet; CrowLab can only send each sell when its price is reached. What a signed order cannot do is said, not dropped quietly: the percentages count from today's price, the form holds one stop, and there is no time exit.
 
+9. **Says what happened to coins like the one you are looking at.** Wherever CrowLab shows a Pump coin (its coin page, the Telegram bot's card, the browser extension's card), one sentence compares it with the coins in Proof's datasets that were as old, traded in the same place and had about its market cap. For a coin still at its launch price an hour after launch, on 4 Dec: "Of 300 coins at $1.7K on their bonding curve when 1 h old, 4% were higher a day later and none had lost 90% or more (median change 0%)." The curve side comes from the daily random sample, dead coins included. The PumpSwap side comes from a second daily dataset, every coin that moved to PumpSwap, so it is a full count there and never a list of winners to backtest. Market caps are compared in SOL, as Pump's curve is (`src/dataset/like.ts`).
+
 **What is left out, and why.** About half of Pump's launches use mayhem mode. They are counted and shown, but not tested. On a standard curve, the product of the virtual reserves stays fixed from trade to trade (32.19 billion, up to rounding). On a mayhem curve, we read the first trades from chain and the product moved between them: 32 billion, then 45, 41 and 29. So a mayhem coin's reserves cannot be rebuilt from its price, and a fill priced from the candle would be a guess. Proof leaves those coins out rather than guess.
 
 ## Are the numbers right? The fill check
@@ -78,6 +80,7 @@ The live page shows the latest check, and every trade in it links to its transac
 | SOL price history                        | `/coins/solana/market_chart/range` (keyless: SOL/USDC pool candles)    | Market caps and results in USD                                                         |
 | Busiest Pump curve pools                 | `/onchain/networks/solana/dexes/pump-fun/pools?sort=h24_tx_count_desc` | Picking pools for the fill check                                                       |
 | A pool's recent trades                   | `/onchain/networks/solana/pools/{pool}/trades`                         | The trades the fill check re-prices, and Coingecko's amounts to compare with the chain |
+| Pools and minute candles of every coin that moved to PumpSwap that day | the same two endpoints as above, once a day | "Coins like this one": the PumpSwap side, counted in full |
 
 - The key is sent only in a request header. It never appears in a URL, a log, an error or the "Show the data" view.
 - Calls are spaced to the plan's rate limit. A 429 widens the spacing, and each success narrows it back.
@@ -160,7 +163,7 @@ pnpm proof verify --sig <signature>
 
 CrowLab Proof was built for this hackathon. Work on it started on 2 Dec 2026, inside the build window, and this repository's history starts there.
 
-Proof runs on crowlab.ai, the founder's Solana trading app. Before the hackathon that app was in development: the site was online, but it had not been launched or announced anywhere and had no users. Proof is a separate feature, and it is the whole of this entry.
+Proof runs on crowlab.ai, the founder's Solana trading app. Before the hackathon that app was in development: the site was online, but it had not been launched or announced anywhere and had no users. Proof is the core of this entry. Two parts of crowlab.ai built on 4 Dec, the Telegram bot and the Chrome extension, carry its "coins like this one" sentence to where traders find coins.
 
 Built from 1 Dec onwards, all of it new:
 
@@ -172,14 +175,18 @@ Built from 1 Dec onwards, all of it new:
   - the command line and the web app,
   - rule commitments and the forward test behind the board (`src/board/`),
   - the live paper engine that runs committed rules trade by trade (`src/live/`),
-  - the luck ranges on every average trade and on live against backtest (`src/engine/stats.ts`).
+  - the luck ranges on every average trade and on live against backtest (`src/engine/stats.ts`),
+  - "coins like this one", the comparison tables built from the datasets (`src/dataset/like.ts`).
 - **On crowlab.ai:**
   - the [/proof](https://crowlab.ai/proof) page,
   - the daily dataset builder,
   - the public endpoints `/api/v1/proof/launches`, `/datasets`, `/status` and `/fillcheck`,
   - the "Committed on Solana" board, with `/api/v1/proof/rules` (list, prepare, submit, register by signature) and its own table,
   - the live paper runs in CrowLab's live market service, with `/api/v1/proof/live`,
-  - "Fill in from a Proof rule" in the order panel, which maps a rule's exits onto the existing order form.
+  - "Fill in from a Proof rule" in the order panel, which maps a rule's exits onto the existing order form,
+  - the daily "graduates" dataset and `/api/v1/proof/like`, with the sentence on the coin page,
+  - CrowLab's Telegram bot ([t.me/CrowLabot](https://t.me/CrowLabot)), built on 4 Dec, which answers a coin address in a group with CrowLab's evidence card and the sentence,
+  - CrowLab Coin Check, a Chrome extension built on 4 Dec (in Chrome Web Store review), which puts a badge next to coin addresses on X and DEX Screener and opens the same card.
 
 Used as it was before 1 Dec, and only read by Proof: CrowLab's indexer of Pump launch events, which supplies the coin list; the live market service's existing Solana trade stream, which the live paper runs read; the site that hosts the page; and the order panel's wallet-signed stop-loss, take-profit and trailing orders, which a tested rule now fills in but does not change. The app's own trading code prices live orders from onchain accounts; Proof's engine is a separate implementation that prices trades from candles in the backtest and from Pump's trade events in the live run, and the two share no code.
 

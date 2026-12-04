@@ -4,7 +4,8 @@ import type { Strategy } from "./strategy";
 import type { Candle, CoinHistory, DataSource, SolUsd, Venue } from "./types";
 
 /** A candle with the pool it came from. */
-interface Bar extends Candle {
+/** One candle of a coin's merged price path (`barsOf`), with the pool it came from. */
+export interface Bar extends Candle {
   venue: Venue;
   pool: string;
   res: number;
@@ -82,7 +83,7 @@ const VENUE_ORDER: Record<Venue, number> = { curve: 0, amm: 1 };
  * curve was bought in its first minute showed its launch price for that minute, and the AMM
  * price after it turned 0.1 SOL into thousands.)
  */
-function barsOf(coin: CoinHistory): Bar[] {
+export function barsOf(coin: CoinHistory): Bar[] {
   const bars: Bar[] = [];
   for (const s of coin.series)
     for (const c of s.candles)
