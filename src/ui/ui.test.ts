@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Strategy } from "../engine/strategy";
-import { pct, sol, tinyPrice, usd } from "./format";
+import { pct, share, sol, tinyPrice, usd } from "./format";
 import { decodeStrategy, encodeStrategy, ruleLink, strategyFromHash } from "./share";
 import { type DatasetSource, mergedSource, PRESETS } from "./source";
 
@@ -84,5 +84,17 @@ describe("formats", () => {
     expect(loaded).toEqual(["x.json"]);
     await expect(merged.load("other:x.json")).rejects.toThrow("No such dataset");
     expect(await merged.status?.()).toEqual({ building: null });
+  });
+});
+
+describe("a share of coins", () => {
+  it("never rounds to all or none when it is not", () => {
+    expect(share(4077, 4089)).toBe("99.7%");
+    expect(share(4089, 4089)).toBe("100%");
+    expect(share(9999, 10000)).toBe("99.9%");
+    expect(share(1, 400)).toBe("0.3%");
+    expect(share(1, 100000)).toBe("0.1%");
+    expect(share(0, 400)).toBe("0%");
+    expect(share(55, 100)).toBe("55%");
   });
 });

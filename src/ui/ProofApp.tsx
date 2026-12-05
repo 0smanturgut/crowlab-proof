@@ -9,7 +9,7 @@ import { type Strategy, strategyProblems } from "../engine/strategy";
 import type { LiveReport } from "../live/runner";
 import { BoardView, boardDays } from "./Board";
 import { FillCheck } from "./FillCheck";
-import { int, minutes, pct, utc } from "./format";
+import { int, minutes, pct, share, utc } from "./format";
 import { daysText, fates } from "./plain";
 import { Results } from "./Results";
 import { RuleEditor } from "./Rule";
@@ -279,7 +279,7 @@ export function ProofApp({
   const openCoin = open && dataset?.coins.find((c) => c.mint === open.mint);
   const when = dataset ? daysText(dataset.universe.window.from, dataset.universe.window.to) : null;
   const fate = result ? fates(result.coins) : null;
-  const deadShare = fate?.priced ? Math.round((fate.dead / fate.priced) * 100) : null;
+  const deadShare = fate?.priced ? share(fate.dead, fate.priced) : null;
   const go = (id: string) => () =>
     globalThis.document?.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
 
@@ -324,7 +324,7 @@ export function ProofApp({
         <div className="pf-hero-stat" aria-live="polite">
           {deadShare !== null && fate && when ? (
             <>
-              <strong>{deadShare}%</strong>
+              <strong>{deadShare}</strong>
               <span>
                 of the {int(fate.priced)} coins with a price, launched {when}, were dead a day
                 later.

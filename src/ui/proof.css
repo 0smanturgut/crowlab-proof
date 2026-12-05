@@ -495,6 +495,7 @@
   height: auto;
   padding: 0;
 }
+/* biome-ignore lint/style/noDescendingSpecificity: another part of the page; the file follows the page's order */
 .pf-num {
   display: inline-flex;
   align-items: center;
@@ -983,6 +984,7 @@
   font-family: var(--mono, ui-monospace, monospace);
   font-size: 16px;
 }
+/* biome-ignore lint/style/noDescendingSpecificity: another part of the page; the file follows the page's order */
 .pf-cell small {
   font-size: 11.5px;
   color: var(--text-2, #b3bdc9);
@@ -1159,6 +1161,7 @@
   font-size: 14px;
   margin: 18px 0 8px;
 }
+/* biome-ignore lint/style/noDescendingSpecificity: another part of the page; the file follows the page's order */
 .pf-h3 small {
   color: var(--muted, #7a8694);
   font-weight: 400;
@@ -1280,6 +1283,7 @@
   font-size: 14px;
   color: var(--text-2, #b3bdc9);
 }
+/* biome-ignore lint/style/noDescendingSpecificity: another part of the page; the file follows the page's order */
 .pf-ticks li {
   display: flex;
   gap: 10px;
@@ -1384,6 +1388,7 @@
   background: var(--panel-2, #0f141b);
   min-width: 0;
 }
+/* biome-ignore lint/style/noDescendingSpecificity: another part of the page; the file follows the page's order */
 .pf-stat .pf-kicker {
   display: inline-flex;
   align-items: center;
@@ -1453,6 +1458,7 @@
   margin: 8px 0 12px;
   padding: 0;
 }
+/* biome-ignore lint/style/noDescendingSpecificity: another part of the page; the file follows the page's order */
 .pf-feed li {
   display: flex;
   justify-content: space-between;
@@ -1465,6 +1471,7 @@
   white-space: nowrap;
   font-weight: 600;
 }
+/* biome-ignore lint/style/noDescendingSpecificity: another part of the page; the file follows the page's order */
 .pf-feed li small {
   font-weight: 400;
 }

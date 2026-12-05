@@ -47,14 +47,16 @@ const HELP = `CrowLab Proof: test a memecoin rule on every coin, dead ones inclu
 
   pnpm proof commit --strategy <name or file>
       Print the rule's canonical JSON, its SHA-256 fingerprint and the memo that commits it on
-      Solana. Commit on crowlab.ai/proof with a wallet, or send the memo with any tool.
+      Solana. Seal it on crowlab.ai/proof with a wallet (sealing is committing), or send the
+      memo with any tool.
 
   pnpm proof verify --sig <signature> [--strategy <file>] [--rpc <url>]
       Check a commitment: read the transaction from Solana, recompute the rule's fingerprint and
       compare. The rule comes from crowlab.ai's board unless --strategy gives it.
 
 Keys (.env): COINGECKO_API_KEY and COINGECKO_API_PLAN (pro or demo). Without a key, Coingecko's
-keyless onchain API (GeckoTerminal) is used: about 30 calls a minute, fine for small samples.
+keyless onchain API (GeckoTerminal) is used. It allowed 2 to 10 calls a minute in our runs, so keep
+keyless samples small (40 coins take 20 minutes to an hour).
 `;
 
 function fail(message: string): never {
@@ -150,7 +152,7 @@ async function main() {
         { baseUrl: v.api },
       );
       process.stdout.write(
-        `${r.launches.length} launches (of ${r.universe.total} in the window, every ${r.universe.sample.every}).\n`,
+        `${r.launches.length} launches, 1 in ${r.universe.sample.every} of the ${r.universe.total - r.universe.mayhem} standard launches in the window (${r.universe.mayhem} mayhem-mode launches of ${r.universe.total} are left out).\n`,
       );
       if (v.out) {
         writeOut(v.out, JSON.stringify(r.raw, null, 2));

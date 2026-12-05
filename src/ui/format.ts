@@ -18,6 +18,18 @@ export const sol = (v: number, digits = 3) => signed(`${Math.abs(v).toFixed(digi
 export const plainSol = (v: number, digits = 3) => `${v.toFixed(digits)} SOL`;
 export const int = (v: number) => v.toLocaleString("en-US");
 
+/**
+ * `part` of `whole` as a whole percent, except where rounding would claim all or none: 4,077 of
+ * 4,089 is "99.7%", not "100%", and 1 of 400 is "0.3%", not "0%".
+ */
+export function share(part: number, whole: number): string {
+  const p = (part / whole) * 100;
+  const shown = Math.round(p);
+  if (shown === 100 && part < whole) return `${Math.min(Math.floor(p * 10) / 10, 99.9)}%`;
+  if (shown === 0 && part > 0) return `${Math.max(Math.ceil(p * 10) / 10, 0.1)}%`;
+  return `${shown}%`;
+}
+
 /** 1st, 2nd, 3rd, 11th, 464th */
 export function ordinal(n: number): string {
   const tail =

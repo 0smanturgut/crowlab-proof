@@ -18,6 +18,12 @@ const css = (el: HTMLElement, name: string, fallback: string) =>
   getComputedStyle(el).getPropertyValue(name).trim() || fallback;
 
 /**
+ * A market cap on the axis, one decimal more than the text. The scale pads below the lowest
+ * candle, so its ticks can fall under zero; a market cap never does, so those stay blank.
+ */
+const axisUsd = (v: number) => (v < 0 ? "" : usd(v, 1));
+
+/**
  * The coin's Coingecko candles as USD market cap (price × supply × SOL price), curve and
  * PumpSwap joined, with the simulated buy and sell marked.
  */
@@ -55,7 +61,7 @@ export function CoinChart({
       crosshair: { mode: CrosshairMode.Normal },
       rightPriceScale: { borderVisible: false },
       timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false },
-      localization: { priceFormatter: (v: number) => usd(v, 1) },
+      localization: { priceFormatter: axisUsd },
     });
     const series = chart.addSeries(CandlestickSeries, {
       upColor: up,
@@ -64,7 +70,7 @@ export function CoinChart({
       wickDownColor: down,
       borderVisible: false,
       // One more decimal than the text uses: the axis ticks of a quiet coin sit close together.
-      priceFormat: { type: "custom", formatter: (v: number) => usd(v, 1), minMove: 0.01 },
+      priceFormat: { type: "custom", formatter: axisUsd, minMove: 0.01 },
     });
     const supply = marketCapSol(1, PUMP_CURVE);
     const seen = new Set<number>();
