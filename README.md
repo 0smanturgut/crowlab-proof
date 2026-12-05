@@ -2,7 +2,7 @@
 
 **Memecoin backtests lie, because they only look at the coins that survived. CrowLab Proof tests a trading rule on every coin, dead ones included, and checks its own fills against real trades on Solana.**
 
-**Live: [crowlab.ai/proof](https://crowlab.ai/proof)** · Long Tail hackathon (Coingecko API × Superteam) · Trading & Financial Markets track
+**Live: [crowlab.ai/proof](https://crowlab.ai/proof)** · In your browser and on Telegram: [crowlab.ai/apps](https://crowlab.ai/apps) · Long Tail hackathon (Coingecko API × Superteam) · Trading & Financial Markets track
 
 ![Buy every launch on 29 Nov 2026. A survivors-only backtest sees no trades. On every coin, dead ones included, the average trade is −20.3%, and all 30 trades were in coins that died.](docs/results.png)
 
@@ -163,7 +163,7 @@ pnpm proof verify --sig <signature>
 
 CrowLab Proof was built for this hackathon. Work on it started on 2 Dec 2026, inside the build window, and this repository's history starts there.
 
-Proof runs on crowlab.ai, the founder's Solana trading app. Before the hackathon that app was in development: the site was online, but it had not been launched or announced anywhere and had no users. Proof is the core of this entry. Two parts of crowlab.ai built on 4 Dec, the Telegram bot and the Chrome extension, carry its "coins like this one" sentence to where traders find coins.
+Proof runs on crowlab.ai, the founder's Solana trading app. Before the hackathon that app was in development: the site was online, but it had not been launched or announced anywhere and had no users. Proof is the new, separate feature this entry is about. Two parts of crowlab.ai built on 4 Dec, the Telegram bot and the Chrome extension, carry its "coins like this one" sentence to where traders find coins ([crowlab.ai/apps](https://crowlab.ai/apps)).
 
 Built from 1 Dec onwards, all of it new:
 
@@ -186,7 +186,12 @@ Built from 1 Dec onwards, all of it new:
   - "Fill in from a Proof rule" in the order panel, which maps a rule's exits onto the existing order form,
   - the daily "graduates" dataset and `/api/v1/proof/like`, with the sentence on the coin page,
   - CrowLab's Telegram bot ([t.me/CrowLabot](https://t.me/CrowLabot)), built on 4 Dec, which answers a coin address in a group with CrowLab's evidence card and the sentence,
-  - CrowLab Coin Check, a Chrome extension built on 4 Dec (in Chrome Web Store review), which puts a badge next to coin addresses on X and DEX Screener and opens the same card.
+  - CrowLab: Wallet and Coin Check, a Chrome extension built on 4 Dec and [published in the Chrome Web Store](https://chromewebstore.google.com/detail/crowlab-wallet-and-coin-c/ffoelejjcclnoplbaacjoknipihbiipe) on 5 Dec. It puts a badge next to coin addresses on X, DEX Screener, Telegram Web, Birdeye and Solscan that opens the same card, and it is a Solana wallet: keys made or imported in the browser and encrypted there, and every transaction checked by CrowLab's safety rules before the user confirms it,
+  - [crowlab.ai/apps](https://crowlab.ai/apps), where the extension and the bot are offered, with a live card from the bot's own API.
+- **Also shipped on crowlab.ai since 1 Dec, outside Proof** (listed so that nothing new is passed off as old, or the other way round; dated on [crowlab.ai/changelog](https://crowlab.ai/changelog)):
+  - 2 Dec: Top traders v2 (a crow and a public name for every wallet, how each wallet's coins ended, daily profit, follower counts) and paper copy (copying a wallet with practice SOL),
+  - 3 Dec: one-tap trading (an amount button is the trade; a trade stops only for the risk notice, a big price move, a price that ran or a limit), the landing page's measured record, and the new logo,
+  - 4 Dec: the feed (what wallets with a profitable record are buying, bots left out) and the share card for a warning heeded.
 
 Used as it was before 1 Dec, and only read by Proof: CrowLab's indexer of Pump launch events, which supplies the coin list; the live market service's existing Solana trade stream, which the live paper runs read; the site that hosts the page; and the order panel's wallet-signed stop-loss, take-profit and trailing orders, which a tested rule now fills in but does not change. The app's own trading code prices live orders from onchain accounts; Proof's engine is a separate implementation that prices trades from candles in the backtest and from Pump's trade events in the live run, and the two share no code.
 
